@@ -88,9 +88,9 @@ export function gamesTop(b) {
     b.geo('#1d1e22', new THREE.SphereGeometry(0.085, 24, 8), { pos: [0, 0.006, 0.085], rot: [0.16, 0, 0], scale: [1, 0.07, 0.95] })
     disc(b, '#2f4f9c', 0, 0.06, 0.079, 0.02, 0.006)
   })
-  coverBox(b, '#24457c', [-0.35, 0, 0.04], [-0.245, 0.2, 0.09], 'castle', ['#e9b44a', '#c9432f'])
-  coverBox(b, '#4f9fd0', [0.225, 0, 0.02], [0.35, 0.22, 0.06], 'castle', ['#e8eef2', '#c9523a'])
-  coverBox(b, '#d63f7f', [0.235, 0, 0.09], [0.35, 0.13, 0.13], 'skull', ['#f6f1ea', '#1b8f9a', '#f2c53a'])
+  artBox(b, 'games', 21, [-0.36, 0, 0.03], [-0.215, 0.2, 0.09])
+  artBox(b, 'games', 24, [0.225, 0, 0.0], [0.35, 0.22, 0.06])
+  artBox(b, 'games', 23, [0.235, 0, 0.09], [0.35, 0.13, 0.13])
   // Long red detective game.
   b.box('#cf3a22', [-0.235, 0, 0.1], [0.2, 0.125, 0.14])
   disc(b, '#f0a53a', 0.0, 0.066, 0.141, 0.045)
@@ -130,9 +130,9 @@ export function gamesTop(b) {
 
 // Corner shelf with the red-haired doll and the little tower.
 export function collectionTop(b) {
-  coverBox(b, '#58aede', [-0.31, 0, 0.02], [-0.13, 0.3, 0.06], 'sun', ['#d8342c', '#f5f1e6'])
-  coverBox(b, '#d22f3f', [-0.23, 0, 0.07], [-0.02, 0.27, 0.11], 'dots', ['#f4efe4', '#f0b53c', '#7fc3d8'], { size: 0.16 })
-  coverBox(b, '#1f3a2c', [-0.02, 0, 0.05], [0.14, 0.24, 0.09], 'tiles', ['#6fbf73', '#e8d36a', '#76b7d8', '#d97f4e', '#b9a0d6'], { size: 0.1 })
+  artBox(b, 'games', 3, [-0.33, 0, 0.02], [-0.04, 0.28, 0.06])
+  artBox(b, 'games', 13, [-0.23, 0, 0.07], [0.0, 0.24, 0.11])
+  artBox(b, 'games', 10, [-0.0, 0, 0.05], [0.24, 0.24, 0.09])
   b.at(-0.06, 0, 0.16, 0, () => {
     for (const s of [-1, 1]) b.cyl('#e9b69a', s * 0.013, 0, 0, 0.008, 0.045, { sides: 10 })
     b.geo('#8ba6dc', new THREE.CylinderGeometry(0.016, 0.044, 0.085, 20), { pos: [0, 0.08, 0] })
@@ -195,6 +195,54 @@ export function blueBooks(b, width, n = 8) {
   const w = width / n
   for (let i = 0; i < n; i++) {
     b.box(i % 2 ? '#2f6f9c' : '#2a6390', [i * w + 0.001, 0, -0.15], [(i + 1) * w - 0.001, 0.178 - 0.004 * (i % 3), 0])
-    for (const y of [0.03, 0.14]) b.box('#a9c9dc', [i * w + 0.005, y, 0], [(i + 1) * w - 0.005, y + 0.004, 0.0012])
+    b.quad('witcherSpine', [i * w + 0.002, 0.004, 0.0012], [w - 0.004, 0, 0], [0, 0.168, 0], { unit: true, step: 0.2 })
   }
+}
+
+// Box art atlases in public/photos: covers in a grid, side strips below them.
+const ATLASES = {
+  unmatched: { cw: 256, ch: 352, spineY: 1408, sw: 512, sh: 56 },
+  games: { cw: 256, ch: 256, spineY: 1536, sw: 512, sh: 40 },
+}
+// Width / height of every cover in the games atlas.
+const GAME_ASPECT = [0.95, 0.89, 1.19, 1.04, 1.27, 0.66, 0.69, 0.9, 1.06, 0.74, 1.01, 1.03, 0.83, 1.12, 0.61, 1.14, 0.64, 1.0, 1.0, 0.59, 0.75, 0.72, 2.15, 0.89, 0.57, 1.0, 0.73, 1.36, 0.62, 0.84, 1.14, 0.61, 0.68, 0.61, 0.63, 0.64, 1.21, 0.7, 0.65, 0.65, 0.63, 0.78, 0.62, 0.8, 0.86, 0.86, 0.97, 0.39]
+const SIZE = 2048
+const cover = (atlas, i) => {
+  const { cw, ch } = ATLASES[atlas]
+  const [x, y] = [(i % 8) * cw, Math.floor(i / 8) * ch]
+  return [x / SIZE, 1 - (y + ch) / SIZE, (x + cw) / SIZE, 1 - y / SIZE]
+}
+// Side strip, cropped around its middle so the lettering keeps its proportions on a face of the given aspect.
+const strip = (atlas, i, aspect) => {
+  const { spineY, sw, sh } = ATLASES[atlas]
+  const [x, y] = [(i % 4) * sw, spineY + Math.floor(i / 4) * sh]
+  const keep = Math.min(1, aspect / (sw / sh))
+  const [a, c] = [x + (sw * (1 - keep)) / 2, x + (sw * (1 + keep)) / 2]
+  return [a / SIZE, 1 - (y + sh) / SIZE, c / SIZE, 1 - y / SIZE]
+}
+
+// Box standing with its cover towards local +z.
+export function artBox(b, atlas, i, [x0, y0, z0], [x1, y1, z1], body = '#1d1d20') {
+  b.box(body, [x0, y0, z0], [x1, y1, z1])
+  b.quad(`photo:${atlas}`, [x0, y0, z1 + 0.0008], [x1 - x0, 0, 0], [0, y1 - y0, 0], { unit: true, region: cover(atlas, i) })
+}
+export const gameAspect = (i) => GAME_ASPECT[i] ?? 1
+
+// Boxes lying flat in a pile, side strips towards local +z, the top cover facing up.
+// `size` gives [thickness, share of the shelf width] for a box.
+export function artStack(b, atlas, ids, x0, x1, z0, z1, y0, y1, size = () => [0.06, 1]) {
+  let y = y0
+  ids.forEach((i, k) => {
+    const [h, share] = size(i)
+    if (y + h > y1 + 1e-6) return
+    const shift = (b.random() - 0.5) * 0.012 * share
+    const [a, c] = [x0 + shift, x0 + shift + (x1 - x0) * share]
+    const back = z1 - (z1 - z0) * Math.min(1, share + 0.15)
+    b.box('#1d1d20', [a, y, back], [c, y + h - 0.002, z1])
+    b.quad(`photo:${atlas}`, [a, y, z1 + 0.0008], [c - a, 0, 0], [0, h - 0.002, 0], { unit: true, region: strip(atlas, i, (c - a) / (h - 0.002)) })
+    const next = ids[k + 1]
+    const last = next === undefined || y + h + size(next)[0] > y1 + 1e-6 || size(next)[1] < share
+    if (last) b.quad(`photo:${atlas}`, [a, y + h - 0.0012, z1], [c - a, 0, 0], [0, 0, back - z1], { unit: true, region: cover(atlas, i) })
+    y += h
+  })
 }

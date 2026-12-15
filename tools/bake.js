@@ -48,9 +48,10 @@ function load(stage) {
 }
 
 if (!isMainThread) {
-  let pos, nor, smp, alb, shown, bvh, index
+  let pos, nor, smp, alb, shown, bvh, index, lights
   const setup = (stage) => {
     let occ
+    lights = LIGHTS.filter((l) => !l.item || isPresent(l.item, stage))
     ;({ pos, nor, smp, alb, occ, shown } = load(stage))
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
@@ -90,7 +91,7 @@ if (!isMainThread) {
       const spin = hash(o)
       let [r, gg, b] = [0, 0, 0]
       if (pass === 0) {
-        for (const L of LIGHTS) {
+        for (const L of lights) {
           if ((L.pos[0] - o.x) ** 2 + (L.pos[2] - o.z) ** 2 > 60) continue
           let sum = 0
           for (let k = 0; k < DIRECT; k++) {

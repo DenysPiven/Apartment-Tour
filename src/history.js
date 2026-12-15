@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { soft, radiator, drape, wrinkle, games } from './furniture.js'
+import { soft, radiator, drape, wrinkle, games, lightSwitchOld } from './furniture.js'
 
 const PI = Math.PI
 const BOOKS = ['#7a2b24', '#2d4a63', '#c9b994', '#3d5a41', '#8a6a3a', '#1f2430', '#b8643a', '#d8d2c0']
@@ -38,13 +38,21 @@ function ladder(b, x, z, rotation) {
 
 function oldFlat(b) {
   b.item('old-wall-unit', { room: 'living', name: 'Wall unit' }, () => {
-    const [x0, x1] = [6.96, 7.4]
-    b.box('redwood', [x0, 0, 1.2], [x1, 0.62, 4.1])
-    b.box('redwood', [x0, 1.86, 1.2], [x1, 2.28, 4.1])
-    for (const z of [1.2, 2.16, 2.2, 3.12, 3.16, 4.08]) b.box('redwood', [x0 + 0.08, 0.62, z], [x1, 1.86, z + 0.02])
-    b.box('#3a1b10', [x1 - 0.02, 0.62, 1.2], [x1, 1.86, 4.1])
-    for (const y of [0.92, 1.22, 1.54]) b.box('redwood', [x0 + 0.1, y, 1.2], [x1, y + 0.018, 4.1])
-    for (const [from, to] of [[1.24, 2.14], [3.2, 4.06]]) {
+    // Runs the full width of the wall; the TV stands on its own little table in the middle section.
+    const [x0, x1, za, zb] = [6.96, 7.4, 0.62, 4.33]
+    b.box('redwood', [x0, 0, za], [x1, 0.62, zb])
+    b.box('redwood', [x0, 1.86, za], [x1, 2.28, zb])
+    for (const z of [za, 1.9, 1.94, 3.0, 3.04, zb - 0.02]) b.box('redwood', [x0 + 0.08, 0.62, z], [x1, 1.86, z + 0.02])
+    b.box('#3a1b10', [x1 - 0.02, 0.62, za], [x1, 1.86, zb])
+    for (const y of [0.92, 1.22, 1.54]) {
+      b.box('redwood', [x0 + 0.1, y, za], [x1, y + 0.018, 1.9])
+      b.box('redwood', [x0 + 0.1, y, 3.04], [x1, y + 0.018, zb])
+    }
+    b.box('redwood', [x0 + 0.1, 1.5, 1.96], [x1, 1.518, 3.0])
+    b.box('#2a2622', [7.02, 0.62, 2.12], [7.34, 0.84, 2.84])
+    b.box('#151514', [7.06, 0.84, 2.1], [7.38, 1.36, 2.86])
+    b.quad('gloss', [7.058, 0.88, 2.15], [0, 0, 0.66], [0, 0.44, 0])
+    for (const [from, to] of [[0.66, 1.88], [3.08, 4.29]]) {
       for (const y of [0.625, 0.94, 1.24, 1.56]) {
         for (let z = from; z < to - 0.05;) {
           const w = 0.025 + b.random() * 0.03
@@ -53,18 +61,17 @@ function oldFlat(b) {
         }
       }
     }
-    for (const y of [0.94, 1.24, 1.56]) for (let i = 0; i < 7; i++) b.cyl('#c8d6da', x0 + 0.22, y, 2.3 + i * 0.12, 0.028, 0.1 + b.random() * 0.06)
-    for (let i = 1; i < 6; i++) {
-      b.box('#2f140b', [x0 - 0.002, 0.04, 1.2 + i * 0.483], [x0, 0.6, 1.205 + i * 0.483])
-      b.box('#2f140b', [x0 - 0.002, 1.88, 1.2 + i * 0.483], [x0, 2.26, 1.205 + i * 0.483])
+    for (let i = 1; i < 8; i++) {
+      b.box('#2f140b', [x0 - 0.002, 0.04, za + i * 0.464], [x0, 0.6, za + 0.005 + i * 0.464])
+      b.box('#2f140b', [x0 - 0.002, 1.88, za + i * 0.464], [x0, 2.26, za + 0.005 + i * 0.464])
     }
-    b.solid(x0, 1.2, x1, 4.1)
+    b.solid(x0, za, x1, zb)
   })
-  b.item('old-living-sofa', { room: 'living', name: 'Old sofa' }, () => {
-    soft(b, '#6a3d33', [3.24, 0.06, 1.9], [4.2, 0.42, 3.9], 0.06)
-    soft(b, '#6a3d33', [3.24, 0.3, 1.9], [3.5, 0.86, 3.9], 0.08)
-    drape(b, '#d98a94', 3.45, 2.3, 4.26, 3.6, (x, z) => 0.5 + 0.05 * wrinkle(x * 0.8, z * 0.8) - (x > 4.18 ? (x - 4.18) * 4 : 0), 0.05)
-    b.solid(3.2, 1.9, 4.24, 3.9)
+  // While the living room was redone the sofa stood in the bedroom under a sheet.
+  b.item('sofa-in-bedroom', { room: 'bedroom', name: 'Sofa in storage' }, () => {
+    soft(b, '#8b7f72', [1.2, 0.04, 5.4], [3.05, 0.5, 6.28], 0.06)
+    drape(b, '#c9ccca', 1.15, 5.35, 3.08, 6.3, (x, z) => 0.56 + 0.03 * wrinkle(x, z), 0.06)
+    b.solid(1.15, 5.35, 3.09, 6.31)
   })
   b.item('old-red-chair', { room: 'living', name: 'Red armchair' }, () => b.at(5.4, 0, 1.7, 0.5, () => {
     soft(b, '#b23a30', [-0.28, 0.34, -0.28], [0.28, 0.46, 0.28], 0.05)
@@ -88,17 +95,17 @@ function oldFlat(b) {
       b.geo('lamp', new THREE.SphereGeometry(0.05, 14, 10), { pos: [x, 2.29, z] })
     }
   })
-  b.item('old-door-living', { room: 'living', name: 'Old glass door' }, () => {
-    b.at(4.41, 0, 4.33, PI / 2 + 0.12, () => oldLeaf(b, 0.64, 2.04, true))
-    b.at(5.68, 0, 4.33, PI / 2 - 0.12, () => oldLeaf(b, 0.64, 2.04, true))
-  })
+  b.item('old-door-living-left', { room: 'living', name: 'Old glass doors', door: 'livingLeft' }, () => b.at(4.4, 0, 4.47, 0, () => oldLeaf(b, 0.645, 2.04, true)))
+  b.item('old-door-living-right', { room: 'living', quiet: true, door: 'livingRight' }, () => b.at(5.69, 0, 4.47, PI, () => oldLeaf(b, 0.645, 2.04, true)))
   b.item('old-bed', { room: 'bedroom', name: 'Old bed' }, () => {
-    b.box('redwood', [0.52, 0.02, 4.3], [1.98, 0.3, 6.26])
-    soft(b, '#ece7da', [0.54, 0.28, 4.32], [1.96, 0.48, 6.24], 0.05)
-    drape(b, '#7f9fd0', 0.56, 4.5, 1.94, 5.6, (x, z) => 0.53 + 0.045 * wrinkle(x, z), 0.05)
-    drape(b, '#e6b23e', 0.7, 4.34, 1.8, 4.8, (x, z) => 0.56 + 0.03 * wrinkle(x + 1, z), 0.05)
-    soft(b, '#e8e4da', [0.66, 0.46, 5.74], [1.3, 0.62, 6.16], 0.07)
-    b.solid(0.49, 4.3, 1.98, 6.31)
+    // Head against the east wall, where the wardrobe stands today.
+    b.box('redwood', [1.1, 0.02, 2.4], [3.06, 0.3, 3.86])
+    b.box('redwood', [3.0, 0.02, 2.36], [3.08, 0.9, 3.9])
+    soft(b, '#ece7da', [1.12, 0.28, 2.42], [3.0, 0.48, 3.84], 0.05)
+    drape(b, '#7f9fd0', 1.14, 2.44, 2.5, 3.82, (x, z) => 0.53 + 0.045 * wrinkle(x, z), 0.05)
+    drape(b, '#e6b23e', 1.6, 2.5, 2.1, 3.78, (x, z) => 0.56 + 0.03 * wrinkle(x + 1, z), 0.05)
+    soft(b, '#e8e4da', [2.56, 0.46, 2.5], [2.96, 0.62, 3.1], 0.07)
+    b.solid(1.08, 2.36, 3.09, 3.9)
   })
   b.item('old-radiator', { room: 'bedroom' }, () => radiator(b, 0.52, 0.62, 3.46, 3.82, 0.14, 0.66, '#5f9c8c'))
   b.item('mesh-chair', { room: 'bedroom', name: 'Black chair' }, () => b.at(1.95, 0, 3.05, -1.2, () => {
@@ -123,21 +130,30 @@ function oldFlat(b) {
     b.box('#dcdbd6', [xw - 0.02, 0.85, 1.0], [xw, 1.15, 1.5])
     for (const x of [9.5, 9.76]) for (const z of [1.13, 1.37]) b.geo('#1c1c1d', new THREE.TorusGeometry(0.075, 0.01, 8, 20), { pos: [x, 0.862, z], rot: [PI / 2, 0, 0] })
     for (let i = 0; i < 4; i++) b.cyl('#f7f7f4', xf - 0.01, 0.72, 1.1 + i * 0.1, 0.018, 0.02, { rot: [0, 0, PI / 2] })
-    b.box('redwood', [xf + 0.03, 0, 1.52], [xw, 0.82, 3.2])
-    b.box('#b4793a', [xf, 0.82, 1.52], [xw, 0.86, 3.22])
+    b.box('redwood', [xf + 0.03, 0, 1.52], [xw, 0.82, 3.46])
+    b.box('#b4793a', [xf, 0.82, 1.52], [xw, 0.86, 3.48])
+    b.box('redwood', [xf + 0.03, 0, 0.62], [xw, 0.82, 0.98])
+    b.box('#b4793a', [xf, 0.82, 0.62], [xw, 0.86, 1.0])
+    b.box('redwood', [9.62, 1.5, 0.62], [xw, 2.2, 1.0])
     b.box('#b9bcbd', [9.44, 0.861, 2.3], [9.88, 0.866, 2.85])
     b.box('#8d9193', [9.5, 0.866, 2.36], [9.78, 0.868, 2.64])
     b.bar('#c3c6c8', [9.86, 0.86, 2.5], [9.86, 1.06, 2.5], 0.011)
     b.bar('#c3c6c8', [9.86, 1.06, 2.5], [9.68, 1.04, 2.5], 0.009)
-    for (let i = 1; i < 4; i++) b.box('#35140a', [xf + 0.027, 0.04, 1.52 + i * 0.42], [xf + 0.03, 0.8, 1.525 + i * 0.42])
-    for (let i = 0; i < 4; i++) b.bar('#c9b27a', [xf + 0.015, 0.68, 1.72 + i * 0.42 - 0.04], [xf + 0.015, 0.68, 1.72 + i * 0.42 + 0.04], 0.006)
-    b.box('redwood', [9.62, 1.5, 1.52], [xw, 2.2, 3.2])
+    for (let i = 1; i < 5; i++) b.box('#35140a', [xf + 0.027, 0.04, 1.52 + i * 0.39], [xf + 0.03, 0.8, 1.525 + i * 0.39])
+    for (let i = 0; i < 5; i++) b.bar('#c9b27a', [xf + 0.015, 0.68, 1.71 + i * 0.39 - 0.04], [xf + 0.015, 0.68, 1.71 + i * 0.39 + 0.04], 0.006)
+    b.box('redwood', [9.62, 1.5, 1.52], [xw, 2.2, 3.46])
     b.box('redwood', [9.62, 1.72, 1.0], [xw, 2.2, 1.5])
     b.box('#5a2415', [9.5, 1.6, 1.0], [xw, 1.7, 1.5])
-    for (let i = 1; i < 4; i++) b.box('#35140a', [9.617, 1.52, 1.52 + i * 0.42], [9.62, 2.18, 1.525 + i * 0.42])
+    for (let i = 1; i < 5; i++) b.box('#35140a', [9.617, 1.52, 1.52 + i * 0.39], [9.62, 2.18, 1.525 + i * 0.39])
     b.box('#f0efec', [9.5, 0.862, 2.92], [9.9, 1.1, 3.18])
     b.box('#1e1f21', [9.496, 0.89, 2.94], [9.5, 1.07, 3.1])
-    b.solid(xf, 1.0, 9.95, 3.22)
+    b.solid(xf, 0.6, 9.95, 3.48)
+  })
+  b.item('old-fridge', { room: 'kitchen', name: 'Old fridge' }, () => {
+    soft(b, '#eeede6', [7.6, 0.02, 0.64], [8.16, 1.45, 1.2], 0.03)
+    b.box('#d9d8d0', [7.62, 1.1, 1.2], [8.14, 1.106, 1.205])
+    b.box('#b9b8b0', [8.06, 0.7, 1.2], [8.09, 1.0, 1.24])
+    b.solid(7.55, 0.6, 8.18, 1.22)
   })
   b.item('old-kitchen-table', { room: 'kitchen', name: 'White table' }, () => {
     b.box('#eeede8', [7.6, 0.7, 1.5], [8.25, 0.73, 2.5])
@@ -146,32 +162,60 @@ function oldFlat(b) {
     b.cyl('#3f86c9', 7.82, 0.97, 1.75, 0.075, 0.08, { top: 0.02 })
     b.solid(7.55, 1.5, 8.25, 2.5)
   })
-  b.item('old-kitchen-door', { room: 'kitchen', quiet: true }, () => b.at(7.585, 0, 3.64, -PI / 2, () => oldLeaf(b, 0.78, 2.03)))
+  b.item('old-kitchen-door', { room: 'kitchen', name: 'Kitchen door', door: 'kitchen' }, () => b.at(7.57, 0, 3.63, 0, () => oldLeaf(b, 0.81, 2.06, true)))
+  // Built-in cupboard next to the front door, papered like the hall, with brown doors.
+  b.item('old-hall-niche', { room: 'hall', name: 'Hall cupboard' }, () => {
+    b.box('paperGreen', [7.42, 0, 5.82], [7.47, 2.5, 6.31])
+    b.box('paperGreen', [7.42, 2.1, 5.82], [8.4, 2.5, 5.86])
+    b.box('oldDoor', [7.47, 2.04, 5.84], [8.4, 2.1, 5.87])
+    b.solid(7.42, 5.82, 8.4, 6.31)
+  })
+  b.item('old-hall-niche-door', { room: 'hall', quiet: true, door: 'hallNiche' }, () => b.at(7.47, 0, 5.84, 0, () => oldLeaf(b, 0.92, 2.04)))
+  b.item('old-hall-rugs', { room: 'hall', name: 'Rugs' }, () => {
+    b.box('#7b2a24', [4.0, 0, 4.95], [6.3, 0.008, 5.75])
+    b.box('#c79b5c', [4.1, 0.008, 5.05], [6.2, 0.01, 5.65])
+    b.box('#5a2a5c', [6.6, 0, 5.2], [7.35, 0.008, 6.25])
+    b.box('#a8783f', [6.68, 0.008, 5.28], [7.27, 0.01, 6.17])
+  })
+  b.item('old-switches', { room: 'hall', quiet: true }, () => {
+    for (const z of [4.52, 4.67]) lightSwitchOld(b, 8.396, 1.5, z, -PI / 2)
+    lightSwitchOld(b, 6.05, 1.5, 4.464, 0)
+    lightSwitchOld(b, 3.204, 1.5, 4.55, PI / 2)
+  })
+  // Things from the living room that waited in the bedroom while the kitchen was done.
+  b.item('living-in-bedroom', { room: 'bedroom', name: 'TV and games in storage' }, () => {
+    b.box('#b08655', [0.95, 0, 3.72], [2.1, 0.74, 3.86])
+    b.box('#1a1a1c', [1.0, 0.06, 3.86], [2.05, 0.7, 3.88])
+    games(b, 1.05, 1.4, 3.9, 4.08, 0, 0.42)
+    games(b, 1.5, 1.85, 3.9, 4.08, 0, 0.36)
+    b.solid(0.95, 3.7, 2.1, 4.1)
+  })
   b.item('old-entry', { room: 'hall', quiet: true }, () => {
     b.box('#dcdad0', [6.49, 0, 6.58], [7.4, 2.08, 6.61])
     b.bar('#4a4a48', [6.6, 1.0, 6.55], [6.72, 1.0, 6.55], 0.01)
     b.box('#4a4a48', [6.58, 0.94, 6.57], [6.62, 1.12, 6.58])
   })
   b.item('door-bedroom-old', { door: 'bedroom', quiet: true }, () => b.at(3.2, 0, 4.69, -PI / 2, () => oldLeaf(b, 0.8, 2.03)))
-  b.item('door-toilet-old', { door: 'toilet', quiet: true }, () => b.at(8.42, 0, 4.32, PI / 2, () => oldLeaf(b, 0.64, 2.03)))
-  b.item('door-bath-old', { door: 'bath', quiet: true }, () => b.at(8.42, 0, 4.87, -PI / 2, () => oldLeaf(b, 0.66, 2.03)))
+  b.item('door-toilet-old', { door: 'toilet', quiet: true }, () => b.at(8.42, 0, 3.68, -PI / 2, () => oldLeaf(b, 0.64, 2.03)))
+  b.item('door-bath-old', { door: 'bath', quiet: true }, () => b.at(8.42, 0, 5.53, PI / 2, () => oldLeaf(b, 0.66, 2.03)))
 
   b.item('old-balcony', { room: 'balcony', name: 'Old balcony front' }, () => {
-    b.box('#5e98a5', [0.3, 0, 0.105], [2.9, 0.98, 0.14], { grain: false })
-    for (let i = 1; i < 26; i++) b.box('#4b818e', [0.3 + i * 0.1, 0, 0.14], [0.304 + i * 0.1, 0.96, 0.142])
-    b.box('#e6e6e0', [0.3, 0.96, 0.105], [2.9, 1.02, 0.24])
-    for (const x of [0.3, 0.93, 1.57, 2.2, 2.84]) b.box('#e6e6e0', [x, 1.02, 0.105], [x + 0.06, 2.3, 0.16])
-    for (const y of [1.02, 1.84, 2.24]) b.box('#e6e6e0', [0.3, y, 0.105], [2.9, y + 0.06, 0.155])
+    b.box('#5e98a5', [0.49, 0, 0.305], [2.9, 0.98, 0.34], { grain: false })
+    for (let i = 1; i < 24; i++) b.box('#4b818e', [0.49 + i * 0.1, 0, 0.34], [0.494 + i * 0.1, 0.96, 0.342])
+    b.box('#e6e6e0', [0.49, 0.96, 0.305], [2.9, 1.02, 0.44])
+    for (const x of [0.49, 1.08, 1.67, 2.26, 2.84]) b.box('#e6e6e0', [x, 1.02, 0.305], [x + 0.06, 2.5, 0.36])
+    for (const y of [1.02, 1.84, 2.24, 2.44]) b.box('#e6e6e0', [0.49, y, 0.305], [2.9, y + 0.06, 0.355])
+    b.box('glass', [0.49, 1.08, 0.32], [2.9, 2.44, 0.324], { skip: 'ewtbn' })
   })
   b.item('old-balcony-rack', { room: 'balcony', name: 'Blue rack' }, () => {
-    for (const x of [0.34, 0.72]) for (const z of [0.3, 1.08]) b.box('#2d6478', [x, 0, z], [x + 0.035, 1.85, z + 0.035])
+    for (const x of [0.53, 0.91]) for (const z of [0.5, 1.28]) b.box('#2d6478', [x, 0, z], [x + 0.035, 1.85, z + 0.035])
     for (const y of [0.15, 0.45, 0.75, 1.1, 1.5]) {
-      b.box('#2d6478', [0.34, y - 0.03, 0.3], [0.755, y, 1.115])
-      if (y < 1) b.box('oak', [0.35, y, 0.31], [0.745, y + 0.015, 1.1])
+      b.box('#2d6478', [0.53, y - 0.03, 0.5], [0.945, y, 1.315])
+      if (y < 1) b.box('oak', [0.54, y, 0.51], [0.935, y + 0.015, 1.3])
     }
-    b.box('#1e1f21', [0.42, 0.766, 0.5], [0.66, 0.88, 0.9])
-    b.box('#dc4a1f', [0.4, 0.88, 0.48], [0.68, 0.96, 0.92])
-    b.solid(0.3, 0.28, 0.78, 1.14)
+    b.box('#1e1f21', [0.61, 0.766, 0.7], [0.85, 0.88, 1.1])
+    b.box('#dc4a1f', [0.59, 0.88, 0.68], [0.87, 0.96, 1.12])
+    b.solid(0.49, 0.48, 0.97, 1.34)
   })
   b.item('old-balcony-door', { room: 'bedroom', quiet: true }, () => {
     b.box('#d9d7ca', [0.95, 0, 1.59], [1.64, 0.8, 1.65])
@@ -242,10 +286,10 @@ function buildingSite(b) {
     bucket(b, 5.8, 3.9, '#2b2c2e')
   })
   b.item('works-balcony', { room: 'balcony', quiet: true }, () => {
-    bucket(b, 1.0, 0.8, '#232426')
-    b.box('#eceae4', [0.5, 0.5, 0.3], [1.0, 0.53, 0.7])
-    for (const x of [0.52, 0.94]) for (const z of [0.32, 0.64]) b.box('#d9d7cf', [x, 0, z], [x + 0.03, 0.5, z + 0.03])
-    games(b, 1.4, 1.7, 0.3, 0.45, 0, 0.12)
+    bucket(b, 1.1, 1.0, '#232426')
+    b.box('#eceae4', [0.6, 0.5, 0.5], [1.1, 0.53, 0.9])
+    for (const x of [0.62, 1.04]) for (const z of [0.52, 0.84]) b.box('#d9d7cf', [x, 0, z], [x + 0.03, 0.5, z + 0.03])
+    games(b, 1.4, 1.7, 0.5, 0.65, 0, 0.12)
   })
 }
 

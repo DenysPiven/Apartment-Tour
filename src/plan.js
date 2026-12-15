@@ -8,7 +8,7 @@ export const ROOMS = {
   hall: { label: 'Hall', pts: [[3.2, 4.46], [7.55, 4.46], [7.55, 3.61], [8.4, 3.61], [8.4, 6.31], [3.2, 6.31]], spawn: [7.6, 5.0, 1.75] },
   toilet: { label: 'WC', pts: [[8.5, 3.61], [9.95, 3.61], [9.95, 4.41], [8.5, 4.41]], spawn: [8.75, 4.01, -1.57] },
   bath: { label: 'Bathroom', pts: [[8.5, 4.51], [9.95, 4.51], [9.95, 6.21], [8.5, 6.21]], spawn: [8.75, 5.35, -1.3] },
-  balcony: { label: 'Balcony', pts: [[0.3, 0.1], [2.9, 0.1], [2.9, 1.3], [0.3, 1.3]], spawn: [2.6, 0.72, 1.57] },
+  balcony: { label: 'Balcony', pts: [[0.49, 0.3], [2.9, 0.3], [2.9, 1.5], [0.49, 1.5]], spawn: [2.6, 0.92, 1.57] },
 }
 
 export const OPENINGS = {
@@ -18,29 +18,43 @@ export const OPENINGS = {
   toiletHall: { x0: 8.4, x1: 8.5, z0: 3.67, z1: 4.33, y0: 0, y1: 2.04 },
   bathHall: { x0: 8.4, x1: 8.5, z0: 4.86, z1: 5.54, y0: 0, y1: 2.04 },
   balconyLiving: { x0: 2.9, x1: 3.2, z0: 0.5, z1: 1.25, y0: 0, y1: 2.12 },
-  balconyBedroom: { x0: 0.95, x1: 2.4, z0: 1.3, z1: 1.81, y0: 0, y1: 2.2 },
+  balconyBedroom: { x0: 0.95, x1: 2.4, z0: 1.5, z1: 1.81, y0: 0, y1: 2.2 },
   livingWindow: { x0: 4.39, x1: 6.49, z0: 0.15, z1: 0.5, y0: 0.8, y1: 2.22 },
   kitchenWindow: { x0: 8.09, x1: 9.49, z0: 0.15, z1: 0.5, y0: 0.84, y1: 2.2 },
   entry: { x0: 6.49, x1: 7.4, z0: 6.31, z1: 6.62, y0: 0, y1: 2.08 },
 }
 
+// Everything that moves when tapped. `solid` names the opening it blocks while closed; `stretch` makes it a curtain that spreads out when closed.
 export const DOORS = {
   bedroom: { pivot: [3.2, 4.69], angle: 1.6, open: true, solid: 'bedroomHall' },
-  toilet: { pivot: [8.4, 4.32], angle: 1.6, solid: 'toiletHall' },
-  bath: { pivot: [8.4, 4.87], angle: -1.6, solid: 'bathHall' },
+  toilet: { pivot: [8.4, 3.68], angle: -1.6, solid: 'toiletHall' },
+  bath: { pivot: [8.4, 5.53], angle: 1.6, solid: 'bathHall' },
+  kitchen: { pivot: [7.57, 3.63], angle: -1.6, open: true, solid: 'kitchenHall' },
+  hallNiche: { pivot: [7.47, 5.84], angle: 1.6 },
+  livingLeft: { pivot: [4.4, 4.47], angle: -1.6, open: true, solid: 'livingHall' },
+  livingRight: { pivot: [5.69, 4.47], angle: 1.6, open: true, solid: 'livingHall' },
+  curtain: { pivot: [9.22, 6.19], stretch: 4.2, open: true },
+  balconyWindowLeft: { pivot: [1.145, 0.37], angle: -1.4 },
+  balconyWindowRight: { pivot: [2.235, 0.37], angle: 1.4 },
   balconyLiving: { pivot: [3.0, 0.52], angle: 1.45, solid: 'balconyLiving' },
   balconyBedroom: { pivot: [2.37, 1.62], angle: 1.5, solid: 'balconyBedroom' },
 }
 
-// Area lights: centre, radius, linear colour.
+// Balcony glazing: positions of the posts.
+export const POSTS = [0.49, 1.08, 1.67, 2.26, 2.85]
+
+// Bottom edge of every roller blind.
+export const BLIND = 1.5
+
+// Area lights: centre, radius, linear colour. A light with an `item` only shines while that item is there.
 export const LIGHTS = [
-  { pos: [5.3, 2.4, 2.45], r: 0.24, color: [14.4, 12.6, 10.3] },
-  { pos: [8.75, 2.4, 2.0], r: 0.2, color: [12.6, 12.1, 10.9] },
-  { pos: [6.5, 2.4, 5.35], r: 0.17, color: [12, 11, 9.3] },
-  { pos: [4.3, 2.4, 5.1], r: 0.1, color: [11, 10, 8.4] },
-  { pos: [1.65, 2.4, 3.9], r: 0.2, color: [13, 12.2, 10.4] },
-  { pos: [9.1, 2.4, 4.01], r: 0.1, color: [12, 12.2, 11.8] },
-  { pos: [9.1, 2.4, 5.3], r: 0.12, color: [15, 15.2, 14.6] },
-  { pos: [1.2, 2.3, 0.7], r: 0.1, color: [11, 11, 10.6] },
-  { pos: [2.1, 2.3, 0.7], r: 0.1, color: [11, 11, 10.6] },
+  { id: 'living', pos: [5.3, 2.4, 2.45], r: 0.24, color: [14.4, 12.6, 10.3] },
+  { id: 'kitchen', pos: [8.75, 2.4, 2.0], r: 0.2, color: [12.6, 12.1, 10.9] },
+  { id: 'hall', pos: [6.1, 2.4, 5.3], r: 0.2, color: [14.5, 13.3, 11.2] },
+  { id: 'bedroom', pos: [1.65, 2.4, 3.9], r: 0.2, color: [13, 12.2, 10.4] },
+  { id: 'toilet', pos: [8.6, 2.2, 4.0], r: 0.1, color: [14, 14.2, 13.6] },
+  { id: 'bath', pos: [8.6, 2.2, 5.2], r: 0.12, color: [17, 17.2, 16.6] },
+  { pos: [1.2, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
+  { pos: [2.1, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
+  { pos: [2.76, 0.27, 5.76], r: 0.05, color: [13, 7.4, 2.9], item: 'floor-lamp' },
 ]

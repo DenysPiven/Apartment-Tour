@@ -222,16 +222,65 @@ const PAINTERS = {
       for (let k = 1; k < 8; k++) { const t = k / 8; const side = k % 2 ? 1 : -1; c.beginPath(); c.ellipse(x + lean * t * t + side * 15, y - h * t, 20, 5, side * -0.7, 0, 7); c.fill() }
     }
   } },
-  // Laptop wallpaper: sunset over the sea.
+  // Laptop wallpaper: the Earth from space.
   'glow:screen': { size: 1, px: 512, paint(c, s) {
-    const g = c.createLinearGradient(0, 0, 0, s * 0.6)
-    g.addColorStop(0, '#3f6fb5'); g.addColorStop(0.6, '#f0a86a'); g.addColorStop(1, '#f7d08a')
-    c.fillStyle = g; c.fillRect(0, 0, s, s * 0.6)
-    c.fillStyle = '#fff0c4'; c.beginPath(); c.arc(s * 0.35, s * 0.5, s * 0.05, 0, 7); c.fill()
-    c.fillStyle = '#6d86b8'; c.fillRect(0, s * 0.56, s, s * 0.44)
-    c.fillStyle = 'rgba(255,220,160,.5)'; for (let i = 0; i < 16; i++) c.fillRect(s * (0.3 - i * 0.008), s * (0.58 + i * 0.024), s * (0.1 + i * 0.016), 4)
-    c.fillStyle = '#2b2f4a'; c.beginPath(); c.moveTo(s, s * 0.35); c.lineTo(s * 0.72, s * 0.58); c.lineTo(s * 0.85, s * 0.75); c.lineTo(s, s * 0.8); c.fill()
-    c.fillStyle = '#1b1f33'; c.beginPath(); c.moveTo(0, s * 0.82); c.lineTo(s * 0.3, s * 0.9); c.lineTo(s * 0.6, s); c.lineTo(0, s); c.fill()
+    c.fillStyle = '#03050b'; c.fillRect(0, 0, s, s)
+    c.fillStyle = '#ffffff'
+    for (let i = 0; i < 160; i++) c.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 1.5, 1 + rnd() * 1.5)
+    const [x, y, r] = [s * 0.58, s * 0.56, s * 0.34]
+    const sea = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r)
+    sea.addColorStop(0, '#4f9ee8'); sea.addColorStop(0.75, '#1d5bb0'); sea.addColorStop(1, '#0b2a63')
+    c.fillStyle = sea; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill()
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip()
+    for (let i = 0; i < 9; i++) {
+      c.fillStyle = pick(['#4f8a3c', '#6d9a45', '#a88c5a', '#3f7a3a'])
+      c.beginPath(); c.ellipse(x + (rnd() - 0.5) * r * 1.4, y + (rnd() - 0.5) * r * 1.4, r * (0.12 + rnd() * 0.22), r * (0.08 + rnd() * 0.15), rnd() * 3, 0, 7); c.fill()
+    }
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = s * 0.012
+    for (let i = 0; i < 14; i++) { c.beginPath(); c.arc(x + (rnd() - 0.5) * r * 1.6, y + (rnd() - 0.5) * r * 1.6, r * (0.1 + rnd() * 0.3), rnd() * 3, rnd() * 3 + 1.5); c.stroke() }
+    c.restore()
+    c.strokeStyle = 'rgba(120,180,255,.45)'; c.lineWidth = s * 0.018; c.beginPath(); c.arc(x, y, r + s * 0.008, 0, 7); c.stroke()
+  } },
+  // Evening view from the windows: blocks of flats with lit windows under a fading sky.
+  'glow:city': { size: 1, px: 2048, paint(c, s) {
+    const horizon = s * 0.5
+    const sky = c.createLinearGradient(0, 0, 0, horizon)
+    sky.addColorStop(0, '#0b1430'); sky.addColorStop(0.55, '#26365e'); sky.addColorStop(0.85, '#7a5a6e'); sky.addColorStop(1, '#d98a5a')
+    c.fillStyle = sky; c.fillRect(0, 0, s, horizon)
+    c.fillStyle = '#ffffff'
+    for (let i = 0; i < 120; i++) c.fillRect(rnd() * s, rnd() * horizon * 0.5, 2, 2)
+    c.fillStyle = '#0d0f16'; c.fillRect(0, horizon, s, s - horizon)
+    const block = (x, w, h, tone, light) => {
+      c.fillStyle = tone; c.fillRect(x, horizon - h, w, h + s * 0.2)
+      for (let y = horizon - h + 6; y < horizon + s * 0.05; y += 9) for (let wx = x + 4; wx < x + w - 6; wx += 8) {
+        if (rnd() < light) { c.fillStyle = pick(['#ffd58a', '#ffcf7a', '#f7e3b0', '#bfe0ff']); c.fillRect(wx, y, 4, 5) }
+      }
+    }
+    for (let i = 0; i < 40; i++) block(rnd() * s - 40, 40 + rnd() * 90, s * (0.02 + rnd() * 0.05), '#1a1d2b', 0.25)
+    for (let i = 0; i < 18; i++) block(rnd() * s - 60, 60 + rnd() * 120, s * (0.03 + rnd() * 0.08), '#12141d', 0.35)
+    for (let i = 0; i < 60; i++) {
+      const [x, y] = [i * (s / 60) + rnd() * 8, s * 0.58 + (i % 2) * 4]
+      const g = c.createRadialGradient(x, y, 0, x, y, 14)
+      g.addColorStop(0, 'rgba(255,190,110,.9)'); g.addColorStop(1, 'rgba(255,190,110,0)')
+      c.fillStyle = g; c.fillRect(x - 14, y - 14, 28, 28)
+    }
+  } },
+  // Spine of a Witcher book: silver title running down a blue spine, a wolf medallion and the volume mark.
+  witcherSpine: { size: 1, px: 256, paint(c, s) {
+    c.fillStyle = '#26557f'; c.fillRect(0, 0, s, s)
+    c.fillStyle = '#c9d6df'
+    c.fillRect(0, s * 0.04, s, s * 0.012); c.fillRect(0, s * 0.95, s, s * 0.012)
+    c.save(); c.translate(s * 0.5, s * 0.2); c.rotate(Math.PI / 2); c.scale(0.72, 4.6)
+    c.font = 'bold 38px Georgia, serif'; c.textBaseline = 'middle'; c.fillText('THE WITCHER', 0, 0)
+    c.restore()
+    c.beginPath(); c.arc(s * 0.5, s * 0.12, s * 0.3, 0, 7); c.fill()
+    c.fillStyle = '#26557f'; c.beginPath(); c.arc(s * 0.5, s * 0.12, s * 0.18, 0, 7); c.fill()
+  } },
+  // Warm paper shade of the floor lamp.
+  'glow:paper': { size: 1, px: 64, paint(c, s) {
+    const g = c.createLinearGradient(0, 0, 0, s)
+    g.addColorStop(0, '#ffd9a0'); g.addColorStop(1, '#ffb35c')
+    c.fillStyle = g; c.fillRect(0, 0, s, s)
   } },
   redwood: { size: 1.2, px: 512, paint: board('#7a351e', '#3a140a', 0.45, 12) },
   oldDoor: { size: 1.2, px: 512, paint: board('#b3632f', '#7d3d17', 0.28, 8) },

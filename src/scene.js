@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Builder } from './builder.js'
-import { HEIGHT, ROOMS, OPENINGS, DOORS, LIGHTS } from './plan.js'
+import { HEIGHT, ROOMS, OPENINGS, DOORS, LIGHTS, POSTS, BLIND } from './plan.js'
 import { buildFurniture } from './furniture.js'
 import { buildHistory } from './history.js'
 
@@ -136,8 +136,8 @@ function glazedDoor(b, w, h, handleAtEnd = true, blind = false) {
   bar(f, h - f, w - f, h)
   bar(f, 0.72, w - f, 0.8)
   b.box('#e9ebeb', [f, 0.12, -0.015], [w - f, 0.72, 0.015])
-  if (blind) b.box('#f4f3ee', [f - 0.02, 0.8, 0.032], [w - f + 0.02, h - 0.05, 0.036])
-  else b.box('glass', [f, 0.8, -0.004], [w - f, h - f, 0.004])
+  if (blind) b.box('#f4f3ee', [f - 0.02, BLIND, 0.032], [w - f + 0.02, h - 0.05, 0.036])
+  b.box('glass', [f, 0.8, -0.004], [w - f, h - f, 0.004])
   const hx = handleAtEnd ? w - 0.045 : 0.045
   b.box('#ffffff', [hx - 0.014, 1.0, 0.03], [hx + 0.014, 1.13, 0.045])
   b.box('#ffffff', [hx - (handleAtEnd ? 0.12 : 0), 1.06, 0.06], [hx + (handleAtEnd ? 0 : 0.12), 1.08, 0.075])
@@ -147,7 +147,7 @@ function glazedDoor(b, w, h, handleAtEnd = true, blind = false) {
 function windowUnit(b, o, splits, z) {
   const f = 0.065
   const xs = [o.x0, ...splits, o.x1]
-  b.box('night', [o.x0, o.y0, z - 0.02], [o.x1, o.y1, z - 0.015], { skip: 'ewtbn', grain: false })
+  b.box('glass', [o.x0, o.y0, z + 0.01], [o.x1, o.y1, z + 0.014], { skip: 'ewtbn', grain: false })
   for (let i = 0; i < xs.length - 1; i++) {
     const [a, c] = [xs[i], xs[i + 1]]
     b.box('#f1f2f2', [a, o.y0, z - 0.01], [a + f, o.y1, z + 0.05])
@@ -176,7 +176,6 @@ function buildShell(b) {
     windowUnit(b, O.kitchenWindow, [9.0], 0.3)
     b.solid(6.49, 6.57, 7.4, 6.62, { wall: true })
     b.solid(0.95, 1.55, 1.67, 1.7, { wall: true })
-    b.box('night', [0.3, 0, 0.101], [2.9, 2.3, 0.103], { skip: 'ewtbn', grain: false })
   })
 
   const O = OPENINGS
@@ -205,40 +204,64 @@ function buildShell(b) {
     b.box('#f1f2f2', [0.95, 0.8, 1.59], [1.03, 2.2, 1.65])
     b.box('#f1f2f2', [1.59, 0.8, 1.59], [1.67, 2.2, 1.65])
     b.box('#f1f2f2', [1.03, 2.12, 1.59], [1.59, 2.2, 1.65])
-    b.box('#f4f3ee', [1.01, 1.08, 1.655], [1.61, 2.16, 1.66])
+    b.box('#f4f3ee', [1.01, BLIND, 1.655], [1.61, 2.16, 1.66])
     b.box('glass', [1.03, 0.8, 1.616], [1.59, 2.12, 1.624])
   })
   b.item('balcony-glazing', { room: 'balcony', name: 'Full-height windows' }, () => {
-    for (const x of [0.3, 0.93, 1.57, 2.2, 2.84]) b.box('#f1f2f2', [x, 0, 0.1], [x + 0.06, 2.3, 0.16])
-    for (const y of [0, 0.92, 2.22]) b.box('#f1f2f2', [0.3, y, 0.1], [2.9, y + 0.07, 0.155])
+    for (const x of POSTS) b.box('#f1f2f2', [x, 0, 0.3], [x + 0.05, 2.5, 0.36])
+    for (const y of [0, 0.92, 2.22]) b.box('#f1f2f2', [0.49, y, 0.3], [2.9, y + 0.07, 0.355])
+    b.box('#f1f2f2', [0.49, 2.4, 0.3], [2.9, 2.5, 0.355])
+    for (const [y0, y1] of [[0.07, 0.92], [2.29, 2.4]]) b.box('glass', [0.49, y0, 0.32], [2.9, y1, 0.324], { skip: 'ewtbn' })
+    for (const i of [0, 3]) b.box('glass', [POSTS[i], 0.99, 0.32], [POSTS[i + 1], 2.22, 0.324], { skip: 'ewtbn' })
   })
+  // The two middle sashes open inwards.
+  const sash = (handleAt) => {
+    const [w, y0, y1, f] = [0.5, 0.985, 2.225, 0.055]
+    for (const [a, c] of [[[0, y0], [f, y1]], [[w - f, y0], [w, y1]], [[f, y0], [w - f, y0 + f]], [[f, y1 - f], [w - f, y1]]]) b.box('#f7f8f8', [...a, -0.035], [...c, 0.015])
+    b.box('glass', [f, y0 + f, -0.012], [w - f, y1 - f, -0.008])
+    b.box('#ffffff', [handleAt - 0.013, 1.5, 0.015], [handleAt + 0.013, 1.58, 0.03])
+    b.box('#ffffff', [handleAt - 0.01, 1.42, 0.035], [handleAt + 0.01, 1.56, 0.05])
+    b.box('#ffffff', [handleAt - 0.008, 1.535, 0.03], [handleAt + 0.008, 1.555, 0.036])
+  }
+  const windows = { room: 'balcony', name: 'Full-height windows', quiet: true }
+  b.item('balcony-window-left', { ...windows, door: 'balconyWindowLeft' }, () => b.at(1.145, 0, 0.37, 0, () => sash(0.472)))
+  b.item('balcony-window-right', { ...windows, door: 'balconyWindowRight' }, () => b.at(1.735, 0, 0.37, 0, () => sash(0.028)))
+
+  // Evening city beyond the north windows; hidden in the top view like the lamps.
+  b.item('night-city', { lamp: true, quiet: true, shell: true }, () => b.quad('glow:city', [-40, -29, -45], [90, 0, 0], [0, 60, 0], { unit: true, step: 100 }))
 
   const name = 'New doors'
   b.item('door-bedroom', { door: 'bedroom', room: 'bedroom', name }, () => b.at(3.2, 0, 4.69, -Math.PI / 2, () => leaf(b, 0.8, 2.03)))
-  b.item('door-toilet', { door: 'toilet', room: 'toilet', name }, () => b.at(8.42, 0, 4.32, Math.PI / 2, () => leaf(b, 0.64, 2.03)))
-  b.item('door-bath', { door: 'bath', room: 'bath', name }, () => b.at(8.42, 0, 4.87, -Math.PI / 2, () => leaf(b, 0.66, 2.03)))
+  b.item('door-toilet', { door: 'toilet', room: 'toilet', name }, () => b.at(8.42, 0, 3.68, -Math.PI / 2, () => leaf(b, 0.64, 2.03)))
+  b.item('door-bath', { door: 'bath', room: 'bath', name }, () => b.at(8.42, 0, 5.53, Math.PI / 2, () => leaf(b, 0.66, 2.03)))
   b.item('door-balconyLiving', { door: 'balconyLiving', room: 'living' }, () => b.at(3.0, 0, 1.24, Math.PI / 2, () => glazedDoor(b, 0.72, 2.1, false)))
   b.item('door-balconyBedroom', { door: 'balconyBedroom', room: 'bedroom', quiet: true }, () => b.at(1.67, 0, 1.62, 0, () => glazedDoor(b, 0.71, 2.18, false, true)))
 
-  for (const [room, i, r] of [['living', 0, 0.27], ['kitchen', 1, 0.23], ['hall', 2, 0.2], ['bedroom', 4, 0.22], ['toilet', 5, 0.11], ['bath', 6, 0.13]]) {
-    const [x, , z] = LIGHTS[i].pos
+  for (const [room, r] of [['living', 0.27], ['kitchen', 0.23], ['hall', 0.23], ['bedroom', 0.22], ['toilet', 0], ['bath', 0]]) {
+    const [x, , z] = LIGHTS.find((l) => l.id === room).pos
+    if (!r) {
+      // Small wall light right above the doorway.
+      b.item(`lamp-${room}`, { room, lamp: true, quiet: true }, () => {
+        b.box('lampBody', [8.5, 2.2, z - 0.15], [8.52, 2.32, z + 0.15])
+        b.geo('lamp', new THREE.CapsuleGeometry(0.04, 0.2, 6, 16), { pos: [8.56, 2.26, z], rot: [Math.PI / 2, 0, 0] })
+      })
+      continue
+    }
     b.item(`lamp-${room}`, { room, lamp: true, quiet: true }, () => {
       b.cyl('lampBody', x, 2.425, z, r, 0.075, { sides: 40 })
       b.cyl('lamp', x, 2.415, z, r - 0.02, 0.012, { sides: 40 })
     })
-    if (i < 3 || i === 4) {
-      b.item(`bulb-${room}`, { room, lamp: true, quiet: true }, () => {
-        b.bar('lampBody', [x, 2.5, z], [x, 2.22, z], 0.004, 6)
-        b.geo('lamp', new THREE.SphereGeometry(0.035, 16, 12), { pos: [x, 2.19, z] })
-      })
-    }
+    b.item(`bulb-${room}`, { room, lamp: true, quiet: true }, () => {
+      b.bar('lampBody', [x, 2.5, z], [x, 2.22, z], 0.004, 6)
+      b.geo('lamp', new THREE.SphereGeometry(0.035, 16, 12), { pos: [x, 2.19, z] })
+    })
   }
   b.item('lamp-balcony', { room: 'balcony', lamp: true, name: 'Track light' }, () => {
-    b.box('#111112', [0.8, 2.46, 0.688], [2.4, 2.5, 0.712])
+    b.box('#111112', [0.8, 2.46, 0.888], [2.4, 2.5, 0.912])
     for (let i = 0; i < 5; i++) {
       const x = 0.96 + i * 0.32
-      b.cyl('#111112', x, 2.34, 0.7, 0.028, 0.12, { sides: 14 })
-      b.cyl('lamp', x, 2.335, 0.7, 0.023, 0.006, { sides: 14 })
+      b.cyl('#111112', x, 2.34, 0.9, 0.028, 0.12, { sides: 14 })
+      b.cyl('lamp', x, 2.335, 0.9, 0.023, 0.006, { sides: 14 })
     }
   })
 }
@@ -257,7 +280,7 @@ export const ALBEDO = {
   paint: '#ffffff', plaster: '#dfdac6', ceiling: '#eeedea', herringbone: '#b0713c', parquetBlock: '#a9653a', plank: '#43322a',
   tile: '#a9c4b6', tileFloor: '#2c7e70', brick: '#e9e8e4', wenge: '#2e1a14', gloss: '#0b0b0c', oak: '#c48f46', alder: '#c98d3f',
   maple: '#e0c591', mosaic: '#5c9aa5', marble: '#4b3429', cloth: '#a9bfd6', duvet: '#17181b', laundry: '#16243f', sofa: '#8b7f72',
-  armchair: '#85827e', steel: '#6f7275', frosted: '#cfdcd2', night: '#05070b', glass: '#ffffff', paperOld: '#dcd6c6', paperBeige: '#dcc9ac', paperGreen: '#d3d2ab', paperFlower: '#dccfae', bare: '#bfae9a', bareGreen: '#c5c9a6', putty: '#e9e7e2',
+  armchair: '#85827e', steel: '#6f7275', frosted: '#cfdcd2', glass: '#ffffff', paperOld: '#dcd6c6', paperBeige: '#dcc9ac', paperGreen: '#d3d2ab', paperFlower: '#dccfae', bare: '#bfae9a', bareGreen: '#c5c9a6', putty: '#e9e7e2',
   herringboneOld: '#7d4426', parquetOld: '#6f452c', lino: '#a58a5f', linoTile: '#7f4d2c', stoneLino: '#b39c7c', screed: '#8b8985', boardsRed: '#6a231d', balconyOld: '#a9c2c4', redwood: '#6b2e1a', oldDoor: '#a85b2c', mirrorBack: '#8a8d8c', lamp: '#ffffff', lampBody: '#8d8d8c',
 }
 export const NO_OCCLUDE = new Set(['glass', 'lamp', 'lampBody'])

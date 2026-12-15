@@ -50,7 +50,7 @@ export class Builder {
   }
 
   // Grid-tessellated parallelogram with normal u x v.
-  quad(mat, o, u, v, { unit = false, step = 0.11, swap = false, offset = [0, 0] } = {}) {
+  quad(mat, o, u, v, { unit = false, step = 0.11, swap = false, offset = [0, 0], region = null, turn = false } = {}) {
     const part = this.part(mat)
     const tint = this.tint(mat)
     const O = new THREE.Vector3(...o)
@@ -81,7 +81,11 @@ export class Builder {
         part.tint.push(...tint)
         const a = unit ? s : s * lu + offset[0]
         const b = unit ? t : t * lv + offset[1]
-        part.uv.push(...(swap ? [b, a] : [a, b]))
+        if (region) {
+          // Part of an atlas: [left, bottom, right, top]. `turn` runs the picture from top to bottom, as on a standing book.
+          const [p0, q0] = turn ? [1 - t, s] : [s, t]
+          part.uv.push(region[0] + p0 * (region[2] - region[0]), region[1] + q0 * (region[3] - region[1]))
+        } else part.uv.push(...(swap ? [b, a] : [a, b]))
       }
     }
     for (let j = 0; j < nv; j++) {

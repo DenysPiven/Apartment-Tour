@@ -8,7 +8,7 @@ import { createStory } from './story.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('view')
-const EYE = 1.62
+const EYE = 1.5
 const CENTER = new THREE.Vector3(5.2, 0, 3.3)
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -16,7 +16,7 @@ renderer.toneMapping = THREE.NeutralToneMapping
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#14110f')
-const camera = new THREE.PerspectiveCamera(70, 1, 0.04, 60)
+const camera = new THREE.PerspectiveCamera(70, 1, 0.04, 140)
 camera.rotation.order = 'YXZ'
 
 await document.fonts.ready
@@ -54,8 +54,9 @@ const inside = (pts, x, z) => {
 }
 const roomAt = (x, z) => Object.keys(ROOMS).find((id) => inside(ROOMS[id].pts, x, z))
 
+const jump = { y: 0, v: 0 }
 const walkPose = () => ({
-  position: new THREE.Vector3(walker.x, EYE, walker.z),
+  position: new THREE.Vector3(walker.x, EYE + jump.y, walker.z),
   quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(look.pitch, look.yaw, 0, 'YXZ')),
 })
 
@@ -84,6 +85,7 @@ function topPose() {
 
 export function setMode(next) {
   if (next === mode) return
+  stopTour()
   mode = next
   const top = mode === 'top'
   document.body.classList.toggle('top', top)
@@ -132,8 +134,9 @@ const MOVES = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0]
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey) return
   keys.add(e.code)
-  if (e.code === 'Escape') toggleRooms(false)
-  if (e.code.startsWith('Arrow')) e.preventDefault()
+  if (e.code === 'Escape') { toggleRooms(false); stopTour() }
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
+  if (e.code === 'Space' && !e.repeat) hop()
   fadeHint()
 })
 addEventListener('keyup', (e) => keys.delete(e.code))
@@ -146,6 +149,7 @@ const raycaster = new THREE.Raycaster()
 
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') document.body.classList.add('touch')
+  if (tour) return stopTour()
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, at: performance.now() })
   if (mode !== 'walk') return
   canvas.setPointerCapture(e.pointerId)
@@ -214,9 +218,75 @@ function tap(e) {
 const hint = $('hint')
 const coarse = matchMedia('(pointer: coarse)').matches
 if (coarse) document.body.classList.add('touch')
-hint.textContent = coarse ? 'Stick to walk, drag to look, tap doors' : 'WASD to walk, drag to look, click doors'
+hint.textContent = coarse ? 'Stick to walk, drag to look, tap doors' : 'WASD to walk, Space to jump, drag to look, click doors'
 function fadeHint() { hint.classList.add('gone') }
 setTimeout(fadeHint, 7000)
+
+function hop() {
+  if (mode === 'walk' && !tour && jump.y === 0) jump.v = 3.1
+}
+$('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); hop() })
+
+// Guided flight through every room: position, yaw. Straight lines between neighbours stay inside the flat.
+const TOUR = [
+  [7.0, 5.6, 1.2], [5.05, 5.1, 0.2], [5.05, 4.1, 0], [5.3, 2.9, 0.25], [5.3, 2.9, -1.4], [5.1, 2.6, 1.3], [5.05, 4.1, 2.6],
+  [4.6, 5.05, 1.57], [3.6, 5.1, 1.57], [2.4, 5.05, 1.1], [2.3, 3.2, 0.4], [2.0, 2.15, 0], [1.9, 1.0, 0.5], [1.9, 1.0, -0.7],
+  [2.05, 2.2, 3.0], [2.4, 4.9, -1.9], [3.6, 5.1, -1.57], [6.9, 5.0, -0.9], [7.97, 4.1, 0], [8.4, 3.0, 0.2], [8.7, 2.7, -1.3],
+  [7.97, 3.9, 3.14], [8.1, 5.2, -1.57], [8.9, 5.2, -1.2], [8.9, 5.25, -2.6], [8.1, 5.2, 1.57], [6.8, 5.5, 1.2],
+]
+const TOUR_DOORS = ['bedroom', 'bath', 'kitchen', 'balconyBedroom', 'livingLeft', 'livingRight']
+let tour = null
+function startTour() {
+  if (mode === 'top') { setMode('walk') }
+  toggleRooms(false)
+  if (story.open) story.toggle()
+  for (const id of TOUR_DOORS) { const d = world.doors.get(id); if (d) d.target = 1 }
+  const points = TOUR.map(([x, z]) => new THREE.Vector3(x, EYE, z))
+  const yaws = [TOUR[0][2]]
+  for (let i = 1; i < TOUR.length; i++) {
+    let y = TOUR[i][2]
+    while (y - yaws[i - 1] > Math.PI) y -= Math.PI * 2
+    while (y - yaws[i - 1] < -Math.PI) y += Math.PI * 2
+    yaws.push(y)
+  }
+  const times = [0]
+  for (let i = 1; i < points.length; i++) times.push(times[i - 1] + Math.max(1.4, points[i].distanceTo(points[i - 1]) / 0.75, Math.abs(yaws[i] - yaws[i - 1]) / 0.55))
+  tour = { curve: new THREE.CatmullRomCurve3(points, false, 'centripetal'), yaws, times, start: performance.now() + 900, from: walkPose() }
+  fly({ position: points[0], quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, yaws[0], 0, 'YXZ')) }, 0.9)
+  document.body.classList.add('touring')
+  $('tour-toggle').setAttribute('aria-pressed', true)
+  $('tour-toggle').textContent = 'Stop'
+  fadeHint()
+}
+function stopTour() {
+  if (!tour) return
+  tour = null
+  flight = null
+  const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ')
+  look.yaw = e.y
+  look.pitch = -0.08
+  walker.place(camera.position.x, camera.position.z)
+  document.body.classList.remove('touring')
+  $('tour-toggle').setAttribute('aria-pressed', false)
+  $('tour-toggle').textContent = 'Tour'
+}
+function tourFrame(now) {
+  const { curve, yaws, times } = tour
+  const t = (now - tour.start) / 1000
+  if (t < 0) return
+  const end = times[times.length - 1]
+  if (t >= end) return stopTour()
+  let i = 0
+  while (times[i + 1] <= t) i++
+  const s = (t - times[i]) / (times[i + 1] - times[i])
+  const p = curve.getPoint((i + s) / (times.length - 1))
+  const k = s * s * (3 - 2 * s)
+  camera.position.copy(p)
+  camera.quaternion.setFromEuler(new THREE.Euler(-0.08, yaws[i] + (yaws[i + 1] - yaws[i]) * k, 0, 'YXZ'))
+  walker.x = p.x
+  walker.z = p.z
+}
+$('tour-toggle').addEventListener('click', () => (tour ? stopTour() : startTour()))
 
 const story = createStory({
   world, camera, walker,
@@ -254,6 +324,8 @@ function frame(now) {
     camera.position.lerpVectors(flight.from.position, flight.to.position, k)
     camera.quaternion.slerpQuaternions(flight.from.quaternion, flight.to.quaternion, k)
     if (flight.t === 1) { const { done } = flight; flight = null; done?.() }
+  } else if (tour) {
+    tourFrame(performance.now())
   } else if (mode === 'walk') {
     let forward = -stick.y
     let strafe = stick.x
@@ -261,6 +333,11 @@ function frame(now) {
     if (keys.has('ArrowLeft')) look.yaw += 1.9 * dt
     if (keys.has('ArrowRight')) look.yaw -= 1.9 * dt
     if (forward || strafe) walker.step(forward, strafe, look.yaw, dt, keys.has('ShiftLeft'))
+    if (jump.v || jump.y) {
+      jump.v -= 9.8 * dt
+      jump.y += jump.v * dt
+      if (jump.y <= 0) jump.y = jump.v = 0
+    }
     const pose = walkPose()
     camera.position.copy(pose.position)
     camera.quaternion.copy(pose.quaternion)
@@ -279,7 +356,11 @@ function frame(now) {
       door.value += Math.sign(d) * Math.min(Math.abs(d), dt * 1.9)
     }
     const v = door.value
-    for (const group of door.groups) group.rotation.y = door.angle * v * v * (3 - 2 * v)
+    const k = v * v * (3 - 2 * v)
+    for (const group of door.groups) {
+      if (door.stretch) group.scale.z = 1 - (1 - 1 / door.stretch) * k
+      else group.rotation.y = door.angle * k
+    }
   }
 
   const room = roomAt(walker.x, walker.z)
@@ -297,6 +378,6 @@ function frame(now) {
 }
 
 teleport('hall')
-if (import.meta.env.DEV) window.tour = { walker, look, setMode, teleport, world, camera, renderer, scene, cap, topPose, story, resize }
+if (import.meta.env.DEV) window.tour = { startTour, stopTour, walker, look, setMode, teleport, world, camera, renderer, scene, cap, topPose, story, resize }
 renderer.setAnimationLoop(frame)
 requestAnimationFrame(() => $('loading').classList.add('done'))

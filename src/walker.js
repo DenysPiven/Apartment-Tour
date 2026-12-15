@@ -14,7 +14,7 @@ export class Walker {
   obstacles() {
     const list = this.world.solids.filter((s) => s.wall || !this.world.isHidden(s.item))
     for (const door of this.world.doors.values()) {
-      if (door.present && door.value < 0.6) list.push({ ...OPENINGS[door.solid], door })
+      if (door.solid && door.present && door.value < 0.6) list.push({ ...OPENINGS[door.solid], door })
     }
     return list
   }

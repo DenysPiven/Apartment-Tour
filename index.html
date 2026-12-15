@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#14110f" />
     <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Apartment Tour</title>
   </head>
   <body>
@@ -14,10 +16,12 @@
       <button id="plan-toggle" type="button">Rooms</button>
       <button id="top-toggle" type="button">Top view</button>
       <button id="story-toggle" type="button">Timeline</button>
+      <button id="tour-toggle" type="button" aria-pressed="false">Tour</button>
     </header>
     <p id="room" aria-live="polite"></p>
     <nav id="rooms" hidden></nav>
     <div id="stick" aria-hidden="true"><i></i></div>
+    <button id="jump" type="button" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 8h4.5v6h5v-6H19z"/></svg></button>
     <p id="hint"></p>
     <div id="pins" aria-hidden="true"></div>
     <section id="story" aria-label="Renovation timeline" hidden>

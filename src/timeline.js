@@ -24,11 +24,12 @@ export const LAST = STAGES.length - 1
 
 // Stage ranges in which an item is present. Anything not listed is always there.
 const PRESENCE = {
-  'old-wall-unit': '0', 'old-living-sofa': '0', 'old-red-chair': '0', 'old-living-rug': '0', 'old-door-living': '0-1',
-  'old-bed': '0-3', 'mesh-chair': '0-3,9-15', 'old-radiator': '0-7', 'bedroom-radiator': '8-',
+  'old-wall-unit': '0', 'old-red-chair': '0', 'old-living-rug': '0', 'old-door-living-left': '0-1', 'old-door-living-right': '0-1',
+  'old-bed': '0-3', 'old-bedroom-wardrobe': '0-3', 'mesh-chair': '9-15', 'sofa-in-bedroom': '1-2', 'living-in-bedroom': '12-15',
+  'old-fridge': '0-9', 'old-hall-niche': '0-3', 'old-hall-niche-door': '0-3', 'old-hall-rugs': '0-3', 'old-switches': '0-7', 'old-radiator': '0-7', 'bedroom-radiator': '8-',
   'old-kitchen': '0-11', 'old-kitchen-table': '0-9', 'old-kitchen-door': '0-4', 'old-entry': '0-4', 'entry-door': '5-',
-  'old-balcony': '0-12', 'old-balcony-rack': '0-12', 'balcony-glazing': '13-', 'old-balcony-door': '0-5', 'balcony-sash': '6-',
-  'works-living': '1-2', 'works-storage': '4-7', 'works-hall': '4-6', 'works-bedroom': '4-6', 'works-kitchen': '13-14',
+  'old-balcony': '0-12', 'old-balcony-rack': '0-12', 'balcony-glazing': '13-', 'old-balcony-door': '0-5', 'balcony-sash': '6-', 'balcony-window-left': '13-', 'balcony-window-right': '13-',
+  'works-living': '1-2', 'works-storage': '4-8', 'works-hall': '4-6', 'works-bedroom': '4-6', 'works-kitchen': '13-14',
   'works-living-late': '12-15', 'works-balcony': '14',
   'trim-living': '3-', 'trim-doors': '8-', 'trim-kitchen': '8-', 'trim-entry': '8-',
   'skirting-living': '3-', 'skirting-hall': '8-', 'skirting-bedroom': '8-', 'skirting-kitchen': '16-',
@@ -37,12 +38,12 @@ const PRESENCE = {
   'lamp-bedroom': '0-3,8-', 'bulb-bedroom': '4-7', 'lamp-balcony': '16-',
   'door-bedroom': '8-', 'door-toilet': '8-', 'door-bath': '8-', 'door-bedroom-old': '0-3', 'door-toilet-old': '0-4', 'door-bath-old': '0-4',
   'door-balconyBedroom': '6-',
-  'kitchen-backsplash': '15-', fridge: '10-', 'dining-table': '10-11,16-', 'dining-chairs': '10-11,16-', 'drying-rack': '17-', 'kitchen-towel': '17-',
-  'toilet-mosaic': '2-', 'toilet-small': '9-', 'shower-curtain': '9-', 'bath-towel': '9-', 'bath-mat': '9-',
+  'kitchen-backsplash': '15-', fridge: '10-', 'dining-table': '10-11,16-', 'dining-chairs': '10-11,16-',
+  'toilet-mosaic': '2-', 'toilet-small': '9-', 'shower-curtain': '9-', 'bath-towel': '9-', 'bath-mat': '9-', 'bath-sockets': '8-',
   inverter: '16-', vacuum: '16-', 'hall-stand': '0-3,8-', coat: '0-3,10-', 'hall-wardrobe': '0-3,9-', doormat: '10-', shoes: '17-', 'hall-sockets': '8-',
-  sofa: '9-', armchair: '10-', 'air-conditioner': '14-', 'living-blind': '3-', 'tv-trolley': '10-', 'folded-table': '10-',
-  'shelf-north': '10-11,16-', 'shelf-south': '10-11,16-', 'tv-stand': '10-11,16-', tv: '11,16-', 'wall-art': '11-', guitar: '9-11,16-', 'tower-fan': '17-',
-  bed: '10-', nightstand: '10-', 'bedroom-wardrobe': '0-3,9-', desk: '0-3,9-', workstation: '10-', 'office-chair': '16-', poster: '11-', 'balcony-rack': '17-',
+  sofa: '0,3,9-', armchair: '10-', 'air-conditioner': '14-', 'living-blind': '3-', 'tv-trolley': '10-', 'folded-table': '10-',
+  'shelf-north': '10-11,16-', 'shelf-south': '10-11,16-', 'tv-stand': '10-11,16-', tv: '11,16-', playstation: '11,16-', 'wall-art': '11-', guitar: '9-11,16-', 'tower-fan': '17-',
+  bed: '10-', nightstand: '10-', 'floor-lamp': '11-', headphones: '11-', 'bedroom-wardrobe': '9-', desk: '9-', workstation: '10-', 'office-chair': '16-', poster: '11-', 'balcony-rack': '17-',
 }
 
 // Finish of each surface, from the given stage on.
