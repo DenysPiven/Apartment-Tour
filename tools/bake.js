@@ -203,6 +203,25 @@ if (!isMainThread) {
       valid[i] = 1
     }
   }
+  // Sampling noise shows most on the plain ceilings, so relax it along the mesh edges.
+  let base = 0
+  for (const p of parts) {
+    const count = p.position.length / 3
+    if (p.mat === 'ceiling') {
+      for (let round = 0; round < 8; round++) {
+        const acc = new Float32Array(count * 4)
+        for (let f = 0; f < p.index.length; f += 3) {
+          for (const [i, j] of [[0, 1], [1, 2], [2, 0], [1, 0], [2, 1], [0, 2]]) {
+            const [a, c] = [p.index[f + i], p.index[f + j]]
+            for (let k = 0; k < 3; k++) acc[a * 4 + k] += sum[(base + c) * 3 + k]
+            acc[a * 4 + 3]++
+          }
+        }
+        for (let i = 0; i < count; i++) if (acc[i * 4 + 3]) for (let k = 0; k < 3; k++) sum[(base + i) * 3 + k] = 0.4 * sum[(base + i) * 3 + k] + (0.6 * acc[i * 4 + k]) / acc[i * 4 + 3]
+      }
+    }
+    base += count
+  }
   const out = new Uint8Array(total * 3)
   for (let i = 0; i < out.length; i++) out[i] = shown[(i / 3) | 0] ? Math.min(255, Math.round(Math.sqrt(sum[i] / 4) * 255)) : 0
   const packed = gzipSync(out, { level: 9 })

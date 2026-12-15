@@ -21,7 +21,7 @@ export async function createWorld(renderer, scene) {
     if (FLAT_COLORS[name]) m.color.set(FLAT_COLORS[name])
     if (name === 'lamp') m.color.setRGB(4, 3.8, 3.4)
     if (name === 'glass') Object.assign(m, { transparent: true, opacity: 0.13, depthWrite: false })
-    if (name === 'photo:curtain') m.side = THREE.DoubleSide
+    if (name === 'curtainPrint') m.side = THREE.DoubleSide
     materials.set(name, m)
     return m
   }

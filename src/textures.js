@@ -199,6 +199,40 @@ const PAINTERS = {
   } },
   herringboneOld: { size: 0.78, px: 1024, paint: herringbone(['#7c4426', '#88492a', '#743d22', '#915232', '#663219']), rotate: Math.PI / 4 },
   parquetOld: { size: 1.0, px: 1024, paint: blockParquet('#7a5033', ['#74472d', '#805033', '#6a4029', '#8a5a3a']) },
+  // Scratch-off poster with a hundred little tiles.
+  scratchPoster: { size: 1, px: 1024, paint(c, s) {
+    c.fillStyle = '#141416'; c.fillRect(0, 0, s, s)
+    c.fillStyle = '#e9e6dd'; c.fillRect(s * 0.14, s * 0.035, s * 0.72, s * 0.022)
+    const bright = ['#d8432f', '#e7a33a', '#4f9fd0', '#58a86a', '#c85a94', '#e9d25a', '#8a6fc0']
+    for (let r = 0; r < 10; r++) for (let i = 0; i < 10; i++) {
+      const [x, y, w, h] = [s * (0.05 + i * 0.091), s * (0.085 + r * 0.089), s * 0.08, s * 0.07]
+      const done = rnd() < 0.2
+      c.fillStyle = done ? pick(bright) : '#a9aaad'; c.fillRect(x, y, w, h)
+      c.fillStyle = done ? '#f6f1e4' : '#8c8d91'; c.beginPath(); c.arc(x + w / 2, y + h / 2, h * 0.28, 0, 7); c.fill()
+      if (done) { c.fillStyle = pick(bright); c.fillRect(x + w * 0.2, y + h * 0.7, w * 0.6, h * 0.16) }
+    }
+  } },
+  // Pale curtain with grey-green reeds.
+  curtainPrint: { size: 1, px: 1024, paint(c, s) {
+    c.fillStyle = '#dfe9e4'; c.fillRect(0, 0, s, s)
+    for (let i = 0; i < 26; i++) {
+      const [x, y, h, lean] = [rnd() * s, s * (0.3 + rnd() * 0.75), s * (0.15 + rnd() * 0.3), (rnd() - 0.5) * 90]
+      c.strokeStyle = c.fillStyle = pick(['#7d9a90', '#93b0a5', '#5f7f78', '#a9c2b8'])
+      c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x, y - h / 2, x + lean, y - h); c.stroke()
+      for (let k = 1; k < 8; k++) { const t = k / 8; const side = k % 2 ? 1 : -1; c.beginPath(); c.ellipse(x + lean * t * t + side * 15, y - h * t, 20, 5, side * -0.7, 0, 7); c.fill() }
+    }
+  } },
+  // Laptop wallpaper: sunset over the sea.
+  'glow:screen': { size: 1, px: 512, paint(c, s) {
+    const g = c.createLinearGradient(0, 0, 0, s * 0.6)
+    g.addColorStop(0, '#3f6fb5'); g.addColorStop(0.6, '#f0a86a'); g.addColorStop(1, '#f7d08a')
+    c.fillStyle = g; c.fillRect(0, 0, s, s * 0.6)
+    c.fillStyle = '#fff0c4'; c.beginPath(); c.arc(s * 0.35, s * 0.5, s * 0.05, 0, 7); c.fill()
+    c.fillStyle = '#6d86b8'; c.fillRect(0, s * 0.56, s, s * 0.44)
+    c.fillStyle = 'rgba(255,220,160,.5)'; for (let i = 0; i < 16; i++) c.fillRect(s * (0.3 - i * 0.008), s * (0.58 + i * 0.024), s * (0.1 + i * 0.016), 4)
+    c.fillStyle = '#2b2f4a'; c.beginPath(); c.moveTo(s, s * 0.35); c.lineTo(s * 0.72, s * 0.58); c.lineTo(s * 0.85, s * 0.75); c.lineTo(s, s * 0.8); c.fill()
+    c.fillStyle = '#1b1f33'; c.beginPath(); c.moveTo(0, s * 0.82); c.lineTo(s * 0.3, s * 0.9); c.lineTo(s * 0.6, s); c.lineTo(0, s); c.fill()
+  } },
   redwood: { size: 1.2, px: 512, paint: board('#7a351e', '#3a140a', 0.45, 12) },
   oldDoor: { size: 1.2, px: 512, paint: board('#b3632f', '#7d3d17', 0.28, 8) },
   plaster: { size: 0.8, px: 512, paint(c, s) {
@@ -324,7 +358,7 @@ const loader = new THREE.TextureLoader()
 export function texture(name, anisotropy) {
   if (cache.has(name)) return cache.get(name)
   let map = null
-  if (name.includes(':')) {
+  if (name.startsWith('photo:')) {
     map = loader.load(`${import.meta.env.BASE_URL}photos/${name.split(':')[1]}.jpg`)
   } else if (PAINTERS[name]) {
     const { size, px, paint, rotate = 0 } = PAINTERS[name]

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { gamesTop, collectionTop, spineRack, comicRow, blueBooks } from './props.js'
 
 const PI = Math.PI
 const soft = (b, mat, a, c, r = 0.05, rot, tess = 0.16) => {
@@ -252,7 +253,7 @@ function bath(b) {
     const p = g.attributes.position
     for (let i = 0; i < p.count; i++) p.setZ(i, 0.035 * Math.sin(p.getX(i) * 75))
     g.computeVertexNormals()
-    b.geo('photo:curtain', g, { pos: [9.22, 1.25, 5.98], rot: [0, -PI / 2, 0] })
+    b.geo('curtainPrint', g, { pos: [9.22, 1.25, 5.98], rot: [0, -PI / 2, 0] })
   })
   b.item('washing-machine', { room, name: 'Washing machine' }, () => {
     const [x0, x1, z0, z1] = [8.6, 9.19, 5.76, 6.18]
@@ -462,7 +463,7 @@ function living(b) {
     b.solid(6.7, 0.5, 7.4, 0.88)
 
     rack(b, 7.06, 7.38, 0.92, 1.62, [0.06, 0.35, 0.62, 0.88], 0.9)
-    b.quad('photo:collect-top', [7.33, 0.9, 0.94], [0, 0, 0.66], [0, 0.33, 0], { unit: true })
+    b.at(7.37, 0.897, 1.27, -PI / 2, () => collectionTop(b))
     games(b, 7.12, 7.34, 0.97, 1.26, 0.08, 0.3)
     b.box('#131418', [7.12, 0.08, 1.32], [7.34, 0.24, 1.56])
     b.box('#e6e2d6', [7.1, 0.37, 1.0], [7.22, 0.5, 1.14])
@@ -492,12 +493,15 @@ function living(b) {
   })
   b.item('wall-art', { room, name: 'Map and posters' }, () => {
     b.quad('photo:map', [7.392, 1.42, 1.7], [0, 0, 1.24], [0, 0.8, 0], { unit: true })
-    b.quad('photo:art-north', [7.392, 1.6, 1.06], [0, 0, 0.5], [0, 0.42, 0], { unit: true })
-    b.quad('photo:art-south', [7.392, 1.62, 3.04], [0, 0, 0.62], [0, 0.49, 0], { unit: true })
+    // Two finished puzzles on both sides of the map.
+    for (const [name, z] of [['games', 1.0], ['museum', 3.02]]) {
+      b.box('#8d7a5e', [7.391, 1.6, z], [7.399, 2.09, z + 0.66])
+      b.quad(`photo:puzzle-${name}`, [7.39, 1.6, z], [0, 0, 0.66], [0, 0.49, 0], { unit: true })
+    }
   })
   b.item('shelf-south', { room, name: 'Board game shelves' }, () => {
     rack(b, 7.06, 7.38, 3.08, 3.82, [0.06, 0.32, 0.55, 0.86], 0.88)
-    b.quad('photo:games-top', [7.35, 0.88, 3.09], [0, 0, 0.72], [0, 0.52, 0], { unit: true })
+    b.at(7.37, 0.877, 3.45, -PI / 2, () => gamesTop(b))
     games(b, 7.11, 7.35, 3.12, 3.4, 0.34, 0.5)
     games(b, 7.11, 7.35, 3.12, 3.4, 0.57, 0.8)
     games(b, 7.12, 7.35, 3.46, 3.76, 0.08, 0.28)
@@ -506,10 +510,9 @@ function living(b) {
     b.solid(7.04, 3.06, 7.4, 3.84)
 
     rack(b, 6.66, 7.38, 4.0, 4.33, [0.06, 0.4, 0.76, 1.14, 1.5, 1.86], 1.88)
-    // The end that faces the room shows the real spines.
-    b.quad('photo:games-tall', [6.655, 0.42, 4.02], [0, 0, 0.29], [0, 1.43, 0], { unit: true })
-    for (const [y0, y1] of [[0.08, 0.34], [0.42, 0.72], [0.78, 1.1], [1.16, 1.46], [1.52, 1.82]]) {
-      games(b, 6.69, 6.98, 4.03, 4.31, y0, y1, 0.06)
+    const levels = [[0.078, 0.36], [0.418, 0.72], [0.778, 1.1], [1.158, 1.46], [1.518, 1.82]]
+    b.at(6.675, 0, 4.165, -PI / 2, () => spineRack(b, levels, 0.26))
+    for (const [y0, y1] of levels) {
       games(b, 7.02, 7.34, 4.03, 4.31, y0, y1 - 0.05, 0.06)
     }
     // Model ship on top.
@@ -636,10 +639,8 @@ function bedroom(b) {
     for (const [x, z, y0, y1] of [[X + 0.2, Z + 1.32, 0.763, 1.82], [X + 0.2, Z + 0.72, 0.763, 1.2], [X + 0.86, Z + 0.18, 0.763, 1.82], [X + 0.2, Z + 1.1, 1.84, 2.12], [X + 0.6, Z + 0.18, 1.84, 2.12]]) {
       b.bar('#c5c9cb', [x, y0, z], [x, y1, z], 0.012, 12)
     }
-    b.quad('photo:books', [X + 0.18, 1.522, Z + 1.32], [0, 0, -0.84], [0, 0.285, 0], { unit: true })
-    b.box('#26262c', [X + 0.01, 1.522, Z + 0.48], [X + 0.175, 1.79, Z + 1.32])
-    b.quad('photo:books-blue', [X + 0.3, 1.842, Z + 0.17], [0.26, 0, 0], [0, 0.18, 0], { unit: true })
-    b.box('#2c5f86', [X + 0.3, 1.842, Z + 0.01], [X + 0.56, 2.02, Z + 0.165])
+    b.at(X + 0.165, 1.523, Z + 0.89, PI / 2, () => comicRow(b, 0.82))
+    b.at(X + 0.3, 1.843, Z + 0.17, 0, () => blueBooks(b, 0.26))
     const spines = ['#15161b', '#15161b', '#1b1b22', '#5c1a20', '#5c1a20', '#20304f', '#23242c', '#d9d2c0', '#cfc8b6']
     spines.forEach((c, i) => b.box(c, [X + 0.02, 1.842, Z + 0.95 - i * 0.045], [X + 0.18, 2.04 - (i % 3) * 0.02, Z + 0.99 - i * 0.045]))
     b.box('#1d2027', [X + 0.01, 1.842, Z + 1.0], [X + 0.22, 2.11, Z + 1.04])
@@ -688,7 +689,8 @@ function bedroom(b) {
     })
   })
   b.item('poster', { room, name: 'Poster' }, () => {
-    b.quad('photo:poster', [0.498, 1.32, 4.12], [0, 0, -0.46], [0, 0.68, 0], { unit: true })
+    b.box('#141416', [0.491, 1.32, 3.66], [0.497, 2.0, 4.12])
+    b.quad('scratchPoster', [0.498, 1.32, 4.12], [0, 0, -0.46], [0, 0.68, 0], { unit: true })
   })
   b.item('bedroom-radiator', { room, name: 'Radiator' }, () => radiator(b, 0.52, 0.62, 3.46, 3.82))
 }
