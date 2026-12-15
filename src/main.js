@@ -251,7 +251,7 @@ function startTour() {
   }
   const times = [0]
   for (let i = 1; i < points.length; i++) times.push(times[i - 1] + Math.max(1.4, points[i].distanceTo(points[i - 1]) / 0.75, Math.abs(yaws[i] - yaws[i - 1]) / 0.55))
-  tour = { curve: new THREE.CatmullRomCurve3(points, false, 'centripetal'), yaws, times, start: performance.now() + 900, from: walkPose() }
+  tour = { curve: new THREE.CatmullRomCurve3(points, false, 'centripetal'), yaws, times, t: -0.9 }
   fly({ position: points[0], quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, yaws[0], 0, 'YXZ')) }, 0.9)
   document.body.classList.add('touring')
   $('tour-toggle').setAttribute('aria-pressed', true)
@@ -270,9 +270,16 @@ function stopTour() {
   $('tour-toggle').setAttribute('aria-pressed', false)
   $('tour-toggle').textContent = 'Tour'
 }
-function tourFrame(now) {
+const SPEEDS = [1, 2, 5, 10]
+let speed = 1
+$('tour-speed').addEventListener('click', () => {
+  speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]
+  $('tour-speed').textContent = `×${speed}`
+})
+function tourFrame(dt) {
   const { curve, yaws, times } = tour
-  const t = (now - tour.start) / 1000
+  tour.t += dt * speed
+  const { t } = tour
   if (t < 0) return
   const end = times[times.length - 1]
   if (t >= end) return stopTour()
@@ -318,6 +325,7 @@ const clock = new THREE.Timer()
 function frame(now) {
   clock.update(now)
   const dt = Math.min(0.05, clock.getDelta())
+  if (tour && flight) tour.t += dt
   if (flight) {
     flight.t = Math.min(1, (performance.now() - flight.start) / 1000 / flight.seconds)
     const k = flight.t * flight.t * (3 - 2 * flight.t)
@@ -325,7 +333,7 @@ function frame(now) {
     camera.quaternion.slerpQuaternions(flight.from.quaternion, flight.to.quaternion, k)
     if (flight.t === 1) { const { done } = flight; flight = null; done?.() }
   } else if (tour) {
-    tourFrame(performance.now())
+    tourFrame(dt)
   } else if (mode === 'walk') {
     let forward = -stick.y
     let strafe = stick.x

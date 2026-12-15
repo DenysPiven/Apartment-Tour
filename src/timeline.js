@@ -43,7 +43,7 @@ const PRESENCE = {
   inverter: '16-', vacuum: '16-', 'hall-stand': '0-3,8-', coat: '0-3,10-', 'hall-wardrobe': '0-3,9-', doormat: '10-', shoes: '17-', 'hall-sockets': '8-',
   sofa: '0,3,9-', armchair: '10-', 'air-conditioner': '14-', 'living-blind': '3-', 'tv-trolley': '10-', 'folded-table': '10-',
   'shelf-north': '10-11,16-', 'shelf-south': '10-11,16-', 'tv-stand': '10-11,16-', tv: '11,16-', playstation: '11,16-', 'wall-art': '11-', guitar: '9-11,16-', 'tower-fan': '17-',
-  bed: '10-', nightstand: '10-', 'floor-lamp': '11-', headphones: '11-', 'bedroom-wardrobe': '9-', desk: '9-', workstation: '10-', 'office-chair': '16-', poster: '11-', 'balcony-rack': '17-',
+  bed: '10-', nightstand: '10-', 'floor-lamp': '11-', 'bedroom-wardrobe': '9-', desk: '0-3,9-', workstation: '10-', 'office-chair': '16-', poster: '11-', 'balcony-rack': '17-',
 }
 
 // Finish of each surface, from the given stage on.

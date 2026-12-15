@@ -75,7 +75,7 @@ export async function createWorld(renderer, scene) {
 
   const mirrors = [
     { item: 'hall-wardrobe', w: 0.535, h: 2.16, pos: [4.103, 1.18, 5.808], ry: Math.PI },
-    { item: 'hall-stand', w: 0.4, h: 1.09, pos: [5.95, 1.405, 6.235], ry: Math.PI },
+    { item: 'hall-stand', w: 0.4, h: 1.09, pos: [5.95, 1.405, 6.095], ry: Math.PI },
     { item: 'bath-vanity', w: 0.37, h: 0.8, pos: [9.015, 1.58, 4.522], ry: 0 },
   ].map(({ item, w, h, pos, ry }) => {
     const mirror = new Reflector(new THREE.PlaneGeometry(w, h), { textureWidth: 512, textureHeight: Math.round((512 * h) / w), color: 0xb9bdbb })

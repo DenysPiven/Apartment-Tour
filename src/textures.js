@@ -222,48 +222,20 @@ const PAINTERS = {
       for (let k = 1; k < 8; k++) { const t = k / 8; const side = k % 2 ? 1 : -1; c.beginPath(); c.ellipse(x + lean * t * t + side * 15, y - h * t, 20, 5, side * -0.7, 0, 7); c.fill() }
     }
   } },
-  // Laptop wallpaper: the Earth from space.
+  // Laptop wallpaper: a starry night sky.
   'glow:screen': { size: 1, px: 512, paint(c, s) {
-    c.fillStyle = '#03050b'; c.fillRect(0, 0, s, s)
-    c.fillStyle = '#ffffff'
-    for (let i = 0; i < 160; i++) c.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 1.5, 1 + rnd() * 1.5)
-    const [x, y, r] = [s * 0.58, s * 0.56, s * 0.34]
-    const sea = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r)
-    sea.addColorStop(0, '#4f9ee8'); sea.addColorStop(0.75, '#1d5bb0'); sea.addColorStop(1, '#0b2a63')
-    c.fillStyle = sea; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill()
-    c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip()
-    for (let i = 0; i < 9; i++) {
-      c.fillStyle = pick(['#4f8a3c', '#6d9a45', '#a88c5a', '#3f7a3a'])
-      c.beginPath(); c.ellipse(x + (rnd() - 0.5) * r * 1.4, y + (rnd() - 0.5) * r * 1.4, r * (0.12 + rnd() * 0.22), r * (0.08 + rnd() * 0.15), rnd() * 3, 0, 7); c.fill()
+    const g = c.createLinearGradient(0, 0, s, s)
+    g.addColorStop(0, '#050816'); g.addColorStop(0.6, '#101a3a'); g.addColorStop(1, '#2a1f4a')
+    c.fillStyle = g; c.fillRect(0, 0, s, s)
+    c.fillStyle = 'rgba(150,170,255,.08)'
+    for (let i = 0; i < 40; i++) { c.beginPath(); c.ellipse(s * (0.2 + i * 0.016), s * (0.9 - i * 0.02), s * 0.12, s * 0.03, -0.8, 0, 7); c.fill() }
+    for (let i = 0; i < 420; i++) {
+      const r = rnd() < 0.93 ? 0.6 + rnd() * 0.8 : 1.6 + rnd() * 1.4
+      c.fillStyle = pick(['#ffffff', '#dfe6ff', '#fff2d6', '#cfe0ff'])
+      c.globalAlpha = 0.5 + rnd() * 0.5
+      c.beginPath(); c.arc(rnd() * s, rnd() * s, r, 0, 7); c.fill()
     }
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = s * 0.012
-    for (let i = 0; i < 14; i++) { c.beginPath(); c.arc(x + (rnd() - 0.5) * r * 1.6, y + (rnd() - 0.5) * r * 1.6, r * (0.1 + rnd() * 0.3), rnd() * 3, rnd() * 3 + 1.5); c.stroke() }
-    c.restore()
-    c.strokeStyle = 'rgba(120,180,255,.45)'; c.lineWidth = s * 0.018; c.beginPath(); c.arc(x, y, r + s * 0.008, 0, 7); c.stroke()
-  } },
-  // Evening view from the windows: blocks of flats with lit windows under a fading sky.
-  'glow:city': { size: 1, px: 2048, paint(c, s) {
-    const horizon = s * 0.5
-    const sky = c.createLinearGradient(0, 0, 0, horizon)
-    sky.addColorStop(0, '#0b1430'); sky.addColorStop(0.55, '#26365e'); sky.addColorStop(0.85, '#7a5a6e'); sky.addColorStop(1, '#d98a5a')
-    c.fillStyle = sky; c.fillRect(0, 0, s, horizon)
-    c.fillStyle = '#ffffff'
-    for (let i = 0; i < 120; i++) c.fillRect(rnd() * s, rnd() * horizon * 0.5, 2, 2)
-    c.fillStyle = '#0d0f16'; c.fillRect(0, horizon, s, s - horizon)
-    const block = (x, w, h, tone, light) => {
-      c.fillStyle = tone; c.fillRect(x, horizon - h, w, h + s * 0.2)
-      for (let y = horizon - h + 6; y < horizon + s * 0.05; y += 9) for (let wx = x + 4; wx < x + w - 6; wx += 8) {
-        if (rnd() < light) { c.fillStyle = pick(['#ffd58a', '#ffcf7a', '#f7e3b0', '#bfe0ff']); c.fillRect(wx, y, 4, 5) }
-      }
-    }
-    for (let i = 0; i < 40; i++) block(rnd() * s - 40, 40 + rnd() * 90, s * (0.02 + rnd() * 0.05), '#1a1d2b', 0.25)
-    for (let i = 0; i < 18; i++) block(rnd() * s - 60, 60 + rnd() * 120, s * (0.03 + rnd() * 0.08), '#12141d', 0.35)
-    for (let i = 0; i < 60; i++) {
-      const [x, y] = [i * (s / 60) + rnd() * 8, s * 0.58 + (i % 2) * 4]
-      const g = c.createRadialGradient(x, y, 0, x, y, 14)
-      g.addColorStop(0, 'rgba(255,190,110,.9)'); g.addColorStop(1, 'rgba(255,190,110,0)')
-      c.fillStyle = g; c.fillRect(x - 14, y - 14, 28, 28)
-    }
+    c.globalAlpha = 1
   } },
   // Spine of a Witcher book: silver title running down a blue spine, a wolf medallion and the volume mark.
   witcherSpine: { size: 1, px: 256, paint(c, s) {
@@ -275,6 +247,63 @@ const PAINTERS = {
     c.restore()
     c.beginPath(); c.arc(s * 0.5, s * 0.12, s * 0.3, 0, 7); c.fill()
     c.fillStyle = '#26557f'; c.beginPath(); c.arc(s * 0.5, s * 0.12, s * 0.18, 0, 7); c.fill()
+  } },
+  // View from the north windows on a winter night: a snowy yard with parked cars and bare trees,
+  // a five-storey block across the yard and a long nine-storey block behind it. Eye level is the middle row.
+  'glow:city': { size: 1, px: 2048, paint(c, s) {
+    const k = s / 2048
+    const R = (x, y, w, h, color) => { c.fillStyle = color; c.fillRect(x * k, y * k, w * k, h * k) }
+    const sky = c.createLinearGradient(0, 0, 0, 1100 * k)
+    sky.addColorStop(0, '#121318'); sky.addColorStop(0.7, '#23232a'); sky.addColorStop(1, '#3a332d')
+    c.fillStyle = sky; c.fillRect(0, 0, s, s)
+    const lit = () => pick(['#f3c77a', '#ffd38c', '#f6e3b5', '#e9b56a', '#ffd38c', '#9fe08f', '#ffe9c2'])
+    // Long block far behind: ten floors, small windows.
+    R(160, 930, 1760, 400, '#35332f')
+    R(160, 922, 1760, 10, '#2c2a27')
+    for (let f = 0; f < 10; f++) for (let x = 176; x < 1900; x += 30) R(x, 940 + f * 26, 14, 14, rnd() < 0.32 ? lit() : '#1d1c1b')
+    // Five-storey block across the yard with balconies.
+    const [top, floor, left, right] = [1060, 92, 60, 1990]
+    R(left, top, right - left, floor * 5 + 20, '#57524a')
+    R(left - 10, top - 12, right - left + 20, 14, '#3f3b35')
+    for (let f = 0; f < 5; f++) {
+      const y = top + 18 + f * floor
+      for (let bay = 0, x = left + 20; x < right - 90; bay++, x += 104) {
+        R(x, y, 34, 48, rnd() < 0.4 ? lit() : '#24221f')
+        R(x + 44, y, 34, 48, rnd() < 0.35 ? lit() : '#24221f')
+        if (bay % 3 === 1) { R(x - 6, y + 30, 96, 26, '#6b665c'); R(x - 6, y + 28, 96, 4, '#8a857a') }
+        R(x, y + 52, 80, 4, '#46423b')
+      }
+    }
+    for (const x of [300, 820, 1340, 1820]) { R(x, top + floor * 5 - 40, 60, 60, '#2a2723'); R(x + 22, top + floor * 5 - 52, 16, 8, '#ffd89a') }
+    // Snowy yard, the road and parked cars.
+    const ground = top + floor * 5 + 20
+    const snow = c.createLinearGradient(0, ground * k, 0, s)
+    snow.addColorStop(0, '#6f6d69'); snow.addColorStop(1, '#a9a7a2')
+    c.fillStyle = snow; c.fillRect(0, ground * k, s, s)
+    R(0, ground + 70, 2048, 60, '#3a3936')
+    R(0, ground + 66, 2048, 6, '#8d8b86')
+    for (let i = 0; i < 16; i++) {
+      const x = 80 + i * 122 + rnd() * 30
+      const y = ground + 150 + (i % 2) * 8
+      c.fillStyle = pick(['#1d1e22', '#2b2d33', '#3a3530', '#262a30']); c.beginPath(); c.roundRect(x * k, y * k, 104 * k, 48 * k, 14 * k); c.fill()
+      c.fillStyle = '#d9d8d4'; c.beginPath(); c.roundRect((x + 14) * k, (y - 10) * k, 72 * k, 18 * k, 8 * k); c.fill()
+    }
+    // Street lamps with a warm pool of light on the snow.
+    for (const x of [240, 980, 1720]) {
+      R(x, ground - 40, 6, 120, '#2a2928')
+      const g = c.createRadialGradient(x * k, (ground - 44) * k, 0, x * k, (ground - 44) * k, 160 * k)
+      g.addColorStop(0, 'rgba(255,214,150,.95)'); g.addColorStop(0.15, 'rgba(255,200,130,.45)'); g.addColorStop(1, 'rgba(255,190,110,0)')
+      c.fillStyle = g; c.fillRect((x - 160) * k, (ground - 200) * k, 320 * k, 360 * k)
+    }
+    // Bare trees in front, drawn as branching strokes.
+    c.strokeStyle = '#0f0e0d'; c.lineCap = 'round'
+    const branch = (x, y, angle, length, width, depth) => {
+      const [x2, y2] = [x + Math.cos(angle) * length, y - Math.sin(angle) * length]
+      c.lineWidth = width * k; c.beginPath(); c.moveTo(x * k, y * k); c.lineTo(x2 * k, y2 * k); c.stroke()
+      if (depth === 0) return
+      for (let i = 0; i < 2 + (rnd() < 0.4); i++) branch(x2, y2, angle + (rnd() - 0.5) * 1.1, length * (0.62 + rnd() * 0.18), width * 0.66, depth - 1)
+    }
+    for (const x of [380, 1120, 1560]) branch(x, 2048, Math.PI / 2 + (rnd() - 0.5) * 0.2, 260, 18, 7)
   } },
   // Warm paper shade of the floor lamp.
   'glow:paper': { size: 1, px: 64, paint(c, s) {

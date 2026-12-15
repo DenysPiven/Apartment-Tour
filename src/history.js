@@ -69,9 +69,9 @@ function oldFlat(b) {
   })
   // While the living room was redone the sofa stood in the bedroom under a sheet.
   b.item('sofa-in-bedroom', { room: 'bedroom', name: 'Sofa in storage' }, () => {
-    soft(b, '#8b7f72', [1.2, 0.04, 5.4], [3.05, 0.5, 6.28], 0.06)
-    drape(b, '#c9ccca', 1.15, 5.35, 3.08, 6.3, (x, z) => 0.56 + 0.03 * wrinkle(x, z), 0.06)
-    b.solid(1.15, 5.35, 3.09, 6.31)
+    soft(b, '#8b7f72', [0.6, 0.04, 4.78], [2.45, 0.5, 5.62], 0.06)
+    drape(b, '#c9ccca', 0.55, 4.75, 2.5, 5.65, (x, z) => 0.56 + 0.03 * wrinkle(x, z), 0.06)
+    b.solid(0.55, 4.75, 2.5, 5.65)
   })
   b.item('old-red-chair', { room: 'living', name: 'Red armchair' }, () => b.at(5.4, 0, 1.7, 0.5, () => {
     soft(b, '#b23a30', [-0.28, 0.34, -0.28], [0.28, 0.46, 0.28], 0.05)
@@ -97,15 +97,16 @@ function oldFlat(b) {
   })
   b.item('old-door-living-left', { room: 'living', name: 'Old glass doors', door: 'livingLeft' }, () => b.at(4.4, 0, 4.47, 0, () => oldLeaf(b, 0.645, 2.04, true)))
   b.item('old-door-living-right', { room: 'living', quiet: true, door: 'livingRight' }, () => b.at(5.69, 0, 4.47, PI, () => oldLeaf(b, 0.645, 2.04, true)))
-  b.item('old-bed', { room: 'bedroom', name: 'Old bed' }, () => {
-    // Head against the east wall, where the wardrobe stands today.
-    b.box('redwood', [1.1, 0.02, 2.4], [3.06, 0.3, 3.86])
-    b.box('redwood', [3.0, 0.02, 2.36], [3.08, 0.9, 3.9])
-    soft(b, '#ece7da', [1.12, 0.28, 2.42], [3.0, 0.48, 3.84], 0.05)
-    drape(b, '#7f9fd0', 1.14, 2.44, 2.5, 3.82, (x, z) => 0.53 + 0.045 * wrinkle(x, z), 0.05)
-    drape(b, '#e6b23e', 1.6, 2.5, 2.1, 3.78, (x, z) => 0.56 + 0.03 * wrinkle(x + 1, z), 0.05)
-    soft(b, '#e8e4da', [2.56, 0.46, 2.5], [2.96, 0.62, 3.1], 0.07)
-    b.solid(1.08, 2.36, 3.09, 3.9)
+  // No bed back then: an old sofa, unfolded, along the east wall where the wardrobe stands today.
+  b.item('old-bed', { room: 'bedroom', name: 'Old sofa bed' }, () => {
+    const [x0, x1, z0, z1] = [1.65, 3.09, 2.35, 4.3]
+    soft(b, '#6a3d33', [x1 - 0.26, 0.06, z0], [x1, 0.86, z1], 0.08)
+    for (const z of [z0, z1 - 0.2]) soft(b, '#6a3d33', [x1 - 0.95, 0.06, z], [x1 - 0.2, 0.62, z + 0.2], 0.07)
+    soft(b, '#6a3d33', [x0, 0.06, z0 + 0.18], [x1 - 0.24, 0.4, z1 - 0.18], 0.06)
+    drape(b, '#7f9fd0', x0 + 0.02, z0 + 0.22, x1 - 0.3, z1 - 0.22, (x, z) => 0.43 + 0.035 * wrinkle(x, z), 0.05)
+    drape(b, '#e6b23e', x0 + 0.2, z0 + 0.5, x1 - 0.5, z0 + 1.1, (x, z) => 0.47 + 0.03 * wrinkle(x + 1, z), 0.05)
+    soft(b, '#e8e4da', [x1 - 0.7, 0.42, z0 + 0.3], [x1 - 0.32, 0.56, z0 + 0.9], 0.07)
+    b.solid(x0, z0, x1, z1)
   })
   b.item('old-radiator', { room: 'bedroom' }, () => radiator(b, 0.52, 0.62, 3.46, 3.82, 0.14, 0.66, '#5f9c8c'))
   b.item('mesh-chair', { room: 'bedroom', name: 'Black chair' }, () => b.at(1.95, 0, 3.05, -1.2, () => {
@@ -150,9 +151,10 @@ function oldFlat(b) {
     b.solid(xf, 0.6, 9.95, 3.48)
   })
   b.item('old-fridge', { room: 'kitchen', name: 'Old fridge' }, () => {
+    // Door faces the window side of the kitchen.
     soft(b, '#eeede6', [7.6, 0.02, 0.64], [8.16, 1.45, 1.2], 0.03)
-    b.box('#d9d8d0', [7.62, 1.1, 1.2], [8.14, 1.106, 1.205])
-    b.box('#b9b8b0', [8.06, 0.7, 1.2], [8.09, 1.0, 1.24])
+    b.box('#d9d8d0', [8.16, 1.1, 0.66], [8.165, 1.106, 1.18])
+    b.box('#b9b8b0', [8.16, 0.7, 1.12], [8.2, 1.0, 1.15])
     b.solid(7.55, 0.6, 8.18, 1.22)
   })
   b.item('old-kitchen-table', { room: 'kitchen', name: 'White table' }, () => {

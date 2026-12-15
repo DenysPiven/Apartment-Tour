@@ -142,6 +142,7 @@ function kitchen(b) {
   b.item('kitchen-backsplash', { room, name: 'Stone backsplash' }, () => {
     b.quad('marble', [9.94, 0.85, 0.5], [0, 0, 3.01], [0, 0.6, 0], { step: 0.1 })
     b.quad('marble', [9.95, 0.85, 3.5], [-0.62, 0, 0], [0, 0.6, 0], { step: 0.1, offset: [3.01, 0] })
+    b.quad('marble', [9.5, 0.85, 0.501], [0.44, 0, 0], [0, 0.6, 0], { step: 0.1, offset: [-0.44, 0] })
     b.quad('#eceae3', [9.943, 0.03, 0.5], [0, 0, 3.01], [0, 0.81, 0], { step: 0.1 })
     for (const z of [1.3, 2.75]) socket(b, 9.938, 1.08, z, -PI / 2, 4)
     socket(b, 9.94, 2.05, 1.55, -PI / 2, 2)
@@ -196,8 +197,8 @@ function kitchen(b) {
     }
     b.box('#b98955', [7.68, y, 2.28], [7.86, y + 0.018, 2.42])
     // Fridge sockets: two at chest height and two low.
-    socket(b, 7.556, 1.3, 1.45, PI / 2, 2)
-    socket(b, 7.556, 0.3, 1.45, PI / 2, 2)
+    // Fridge side: two pairs one above the other, at the kettle and below the chair seat.
+    for (const y of [0.92, 1.0, 0.26, 0.34]) socket(b, 7.556, y, 1.45, PI / 2)
   })
   b.item('dining-chairs', { room, name: 'Dining chairs' }, () => {
     // Smaller obstacle: this chair stands right in the doorway and must let people pass.
@@ -354,11 +355,11 @@ function hall(b) {
     b.box('#cfcfca', [8.197, 1.36, 5.73], [8.199, 1.364, 6.09])
     b.box('#e7a92a', [8.194, 1.25, 5.89], [8.197, 1.28, 5.93])
     b.box('#2b35ff', [8.24, 1.36, 5.712], [8.26, 1.38, 5.718])
-    b.bar('#b3272a', [8.36, 1.15, 5.82], [8.34, 0.58, 5.84], 0.007)
-    b.bar('#1b1b1c', [8.36, 1.15, 5.85], [8.35, 0.58, 5.9], 0.007)
-    soft(b, '#ecece8', [8.235, 0.02, 5.66], [8.397, 0.58, 6.02], 0.015)
-    b.box('#d8602c', [8.255, 0.582, 5.78], [8.335, 0.586, 5.86])
-    b.solid(8.2, 5.66, 8.4, 6.02)
+    b.bar('#b3272a', [8.36, 1.15, 5.95], [8.34, 0.58, 6.05], 0.007)
+    b.bar('#1b1b1c', [8.36, 1.15, 5.98], [8.35, 0.58, 6.1], 0.007)
+    soft(b, '#ecece8', [8.235, 0.02, 5.947], [8.397, 0.58, 6.307], 0.015)
+    b.box('#d8602c', [8.255, 0.582, 6.07], [8.335, 0.586, 6.15])
+    b.solid(8.2, 5.72, 8.4, 6.31)
   })
   b.item('vacuum', { room, name: 'Cordless vacuum' }, () => {
     soft(b, '#1d6d78', [8.1, 0.92, 6.08], [8.3, 1.1, 6.2], 0.05)
@@ -385,8 +386,8 @@ function hall(b) {
     b.box('#8a5a25', [5.73, 0.62, zf - 0.003], [6.17, 0.624, zf])
     for (const x of [5.92, 5.98]) b.bar('#c3c6c8', [x, 0.42, zf - 0.02], [x, 0.52, zf - 0.02], 0.005)
     // Framed mirror standing off the back panel.
-    b.box('alder', [5.73, 0.84, 6.24], [6.17, 1.97, 6.3])
-    b.box('#cfd3d2', [5.75, 0.86, 6.236], [6.15, 1.95, 6.24])
+    b.box('alder', [5.73, 0.84, 6.1], [6.17, 1.97, 6.3])
+    b.box('#cfd3d2', [5.75, 0.86, 6.096], [6.15, 1.95, 6.1])
     b.box('alder', [5.03, 0.03, zf], [5.7, 0.42, z1])
     b.box('#8a5a25', [5.363, 0.05, zf - 0.003], [5.367, 0.4, zf])
     for (const x of [5.2, 5.53]) b.bar('#c3c6c8', [x - 0.04, 0.3, zf - 0.02], [x + 0.04, 0.3, zf - 0.02], 0.005)
@@ -432,7 +433,8 @@ function hall(b) {
     socket(b, 8.396, 0.3, 5.5, -PI / 2)
     // Switches for the WC and the bathroom between their doors, and the living room switch.
     for (const z of [4.52, 4.67]) lightSwitch(b, 8.396, 0.9, z, -PI / 2)
-    lightSwitch(b, 6.05, 0.9, 4.464, 0)
+    // Living room switch on the hall stand, left of the mirror.
+    lightSwitch(b, 6.25, 0.9, 6.279, PI)
   })
 }
 
@@ -662,28 +664,22 @@ function bedroom(b) {
     b.solid(0.49, z0, x1 + 0.01, 6.31)
   })
   b.item('nightstand', { room, name: 'Bedside tables' }, () => {
-    // Two identical tables with a gap between them.
-    for (const x0 of [2.17, 2.66]) rack(b, x0, x0 + 0.38, 5.93, 6.27, [0.2, 0.6], 0.6, { mat: 'maple' })
-    const y = 0.617
-    // Power strip with four sockets and a phone.
-    b.box('#f4f4f1', [2.24, y, 6.12], [2.5, y + 0.035, 6.18])
-    for (let i = 0; i < 4; i++) b.cyl('#d8d8d4', 2.27 + i * 0.065, y + 0.035, 6.15, 0.018, 0.002, { sides: 14 })
-    b.box('#0d0d0f', [2.74, y, 6.02], [2.82, y + 0.01, 6.18])
-    b.solid(2.17, 5.93, 3.09, 6.31)
+    // Two identical tables with a gap between them, four sockets on the wall above.
+    for (const x0 of [2.42, 2.76]) rack(b, x0, x0 + 0.32, 5.93, 6.27, [0.2, 0.6], 0.6, { mat: 'maple' })
+    socket(b, 2.75, 0.78, 6.306, PI, 4)
+    b.box('#0d0d0f', [2.86, 0.617, 6.02], [2.94, 0.627, 6.18])
+    b.solid(2.42, 5.93, 3.09, 6.31)
   })
   b.item('floor-lamp', { room, name: 'Floor lamp' }, () => {
-    b.cyl('#1b1b1d', 2.76, 0, 5.76, 0.07, 0.02, { sides: 24 })
-    b.geo('glow:paper', new THREE.SphereGeometry(0.13, 28, 18), { pos: [2.76, 0.15, 5.76], scale: [1, 1.15, 1] })
-  })
-  b.item('headphones', { room, name: 'Headphones on a hook' }, () => {
-    b.box('#1b1b1d', [3.075, 1.45, 5.67], [3.09, 1.5, 5.71])
-    b.bar('#1b1b1d', [3.075, 1.48, 5.69], [3.03, 1.49, 5.69], 0.006, 6)
-    b.geo('#141416', new THREE.TorusGeometry(0.085, 0.012, 8, 24, PI), { pos: [3.03, 1.4, 5.69], rot: [0, PI / 2, 0], scale: [1, 1.1, 1] })
-    for (const s of [-1, 1]) b.geo('#141416', new THREE.CylinderGeometry(0.045, 0.045, 0.035, 20), { pos: [3.035, 1.31, 5.69 + s * 0.085], rot: [PI / 2, 0, 0] })
+    // Square paper column on the floor right next to the head of the bed.
+    b.box('#1b1b1d', [2.16, 0, 6.0], [2.38, 0.03, 6.22])
+    b.box('glow:paper', [2.18, 0.03, 6.02], [2.36, 0.62, 6.2])
+    b.box('#1b1b1d', [2.17, 0.62, 6.01], [2.37, 0.64, 6.21])
+    b.solid(2.14, 5.98, 2.4, 6.24)
   })
   // Closed wardrobe along the east wall; before the renovation it stood by the outer wall.
   b.item('bedroom-wardrobe', { room, name: 'Bedroom wardrobe' }, () => b.at(2.5, 0, 1.81, -PI / 2, () => wardrobe(b, 2.69)))
-  b.item('old-bedroom-wardrobe', { room, name: 'Wardrobe' }, () => b.at(1.08, 0, 6.31, PI / 2, () => wardrobe(b, 2.4)))
+  b.item('old-bedroom-wardrobe', { room, name: 'Wardrobe' }, () => b.at(2.89, 0, 5.72, PI, () => wardrobe(b, 2.4)))
   b.item('desk', { room, name: 'Corner desk with shelves' }, () => {
     const [X, Z] = [0.49, 1.81]
     const corner = (wide, reach, southEnd) => (s) => {
@@ -727,14 +723,14 @@ function bedroom(b) {
   b.item('workstation', { room, name: 'Monitor and laptop' }, () => {
     b.at(0.83, 0.763, 2.12, PI / 4, () => {
       b.box('#0c0c0e', [-0.3, 0.1, -0.01], [0.3, 0.42, 0.02])
-      b.quad('gloss', [-0.29, 0.11, 0.021], [0.58, 0, 0], [0, 0.3, 0])
+      b.quad('#101113', [-0.29, 0.11, 0.021], [0.58, 0, 0], [0, 0.3, 0])
       b.cyl('#0c0c0e', 0, 0, -0.03, 0.09, 0.012)
       b.box('#0c0c0e', [-0.03, 0.01, -0.04], [0.03, 0.2, -0.01])
     })
     b.at(1.1, 0.763, 2.36, PI / 4, () => {
       b.box('#131315', [-0.42, 0, -0.12], [0.42, 0.004, 0.18])
-      b.box('#1a1a1c', [-0.15, 0.004, -0.09], [0.15, 0.016, 0.12])
-      b.box('#0b0b0c', [-0.13, 0.016, -0.08], [0.13, 0.017, 0.03])
+      b.box('#5d6064', [-0.15, 0.004, -0.09], [0.15, 0.016, 0.12])
+      b.box('#17181a', [-0.13, 0.016, -0.08], [0.13, 0.017, 0.03])
       b.geo('#1b1c1e', new THREE.BoxGeometry(0.3, 0.2, 0.006), { pos: [0, 0.113, -0.12], rot: [-0.28, 0, 0] })
       b.geo('glow:screen', new THREE.PlaneGeometry(0.285, 0.185), { pos: [0, 0.114, -0.115], rot: [-0.28, 0, 0] })
       soft(b, '#232427', [0.27, 0.004, 0.0], [0.33, 0.035, 0.1], 0.016)

@@ -21,6 +21,8 @@ export const OPENINGS = {
   balconyBedroom: { x0: 0.95, x1: 2.4, z0: 1.5, z1: 1.81, y0: 0, y1: 2.2 },
   livingWindow: { x0: 4.39, x1: 6.49, z0: 0.15, z1: 0.5, y0: 0.8, y1: 2.22 },
   kitchenWindow: { x0: 8.09, x1: 9.49, z0: 0.15, z1: 0.5, y0: 0.84, y1: 2.2 },
+  // The balcony front is all glass from floor to ceiling.
+  balconyFront: { x0: 0.49, x1: 2.9, z0: 0.15, z1: 0.3, y0: 0, y1: 2.5 },
   entry: { x0: 6.49, x1: 7.4, z0: 6.31, z1: 6.62, y0: 0, y1: 2.08 },
 }
 
@@ -53,8 +55,8 @@ export const LIGHTS = [
   { id: 'hall', pos: [6.1, 2.4, 5.3], r: 0.2, color: [14.5, 13.3, 11.2] },
   { id: 'bedroom', pos: [1.65, 2.4, 3.9], r: 0.2, color: [13, 12.2, 10.4] },
   { id: 'toilet', pos: [8.6, 2.2, 4.0], r: 0.1, color: [14, 14.2, 13.6] },
-  { id: 'bath', pos: [8.6, 2.2, 5.2], r: 0.12, color: [17, 17.2, 16.6] },
+  { id: 'bath', pos: [8.6, 2.2, 5.2], r: 0.12, color: [27, 27.3, 26.4] },
   { pos: [1.2, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
   { pos: [2.1, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
-  { pos: [2.76, 0.27, 5.76], r: 0.05, color: [13, 7.4, 2.9], item: 'floor-lamp' },
+  { pos: [2.27, 0.35, 6.1], r: 0.06, color: [13, 7.4, 2.9], item: 'floor-lamp' },
 ]

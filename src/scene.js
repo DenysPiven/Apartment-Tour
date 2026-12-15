@@ -99,16 +99,16 @@ function reveal(b, o, mat, floor = 'wenge') {
 }
 
 // Casing around an opening on one side of the wall. side: outward direction on the thin axis.
-function casing(b, o, axis, face, side, width, depth = 0.015) {
+function casing(b, o, axis, face, side, width, depth = 0.015, start = true) {
   const t0 = Math.min(face, face + side * depth)
   const t1 = Math.max(face, face + side * depth)
   const bar = (s0, s1, y0, y1) => (axis === 'x'
     ? b.box('wenge', [s0, y0, t0], [s1, y1, t1])
     : b.box('wenge', [t0, y0, s0], [t1, y1, s1]))
   const [s0, s1] = axis === 'x' ? [o.x0, o.x1] : [o.z0, o.z1]
-  bar(s0 - width, s0, 0, o.y1)
+  if (start) bar(s0 - width, s0, 0, o.y1)
   bar(s1, s1 + width, 0, o.y1)
-  bar(s0 - width, s1 + width, o.y1, o.y1 + width)
+  bar(start ? s0 - width : s0, s1 + width, o.y1, o.y1 + width)
 }
 
 // Dark door leaf with black glass strips; local x runs along the leaf.
@@ -176,6 +176,7 @@ function buildShell(b) {
     windowUnit(b, O.kitchenWindow, [9.0], 0.3)
     b.solid(6.49, 6.57, 7.4, 6.62, { wall: true })
     b.solid(0.95, 1.55, 1.67, 1.7, { wall: true })
+    b.solid(0.49, 0.25, 2.9, 0.3, { wall: true })
   })
 
   const O = OPENINGS
@@ -185,7 +186,7 @@ function buildShell(b) {
     casing(b, O.livingHall, 'x', 4.35, -1, 0.025)
     casing(b, O.livingHall, 'x', 4.46, 1, 0.025)
   })
-  b.item('trim-kitchen', { room: 'kitchen', quiet: true }, () => casing(b, { ...O.kitchenHall, x0: 7.57 }, 'x', 3.51, -1, 0.02))
+  b.item('trim-kitchen', { room: 'kitchen', quiet: true }, () => casing(b, O.kitchenHall, 'x', 3.51, -1, 0.02, 0.015, false))
   b.item('trim-entry', { room: 'hall', quiet: true }, () => casing(b, O.entry, 'x', 6.31, -1, 0.025))
   b.item('trim-doors', { room: 'hall', quiet: true }, () => {
     liner(O.bedroomHall)
@@ -227,8 +228,8 @@ function buildShell(b) {
   b.item('balcony-window-left', { ...windows, door: 'balconyWindowLeft' }, () => b.at(1.145, 0, 0.37, 0, () => sash(0.472)))
   b.item('balcony-window-right', { ...windows, door: 'balconyWindowRight' }, () => b.at(1.735, 0, 0.37, 0, () => sash(0.028)))
 
-  // Evening city beyond the north windows; hidden in the top view like the lamps.
-  b.item('night-city', { lamp: true, quiet: true, shell: true }, () => b.quad('glow:city', [-40, -29, -45], [90, 0, 0], [0, 60, 0], { unit: true, step: 100 }))
+  // The view from the north windows at night; hidden in the top view like the lamps.
+  b.item('night-city', { lamp: true, quiet: true, shell: true }, () => b.quad('glow:city', [-40, -44, -45], [90, 0, 0], [0, 90, 0], { unit: true, step: 100 }))
 
   const name = 'New doors'
   b.item('door-bedroom', { door: 'bedroom', room: 'bedroom', name }, () => b.at(3.2, 0, 4.69, -Math.PI / 2, () => leaf(b, 0.8, 2.03)))
@@ -283,4 +284,4 @@ export const ALBEDO = {
   armchair: '#85827e', steel: '#6f7275', frosted: '#cfdcd2', glass: '#ffffff', paperOld: '#dcd6c6', paperBeige: '#dcc9ac', paperGreen: '#d3d2ab', paperFlower: '#dccfae', bare: '#bfae9a', bareGreen: '#c5c9a6', putty: '#e9e7e2',
   herringboneOld: '#7d4426', parquetOld: '#6f452c', lino: '#a58a5f', linoTile: '#7f4d2c', stoneLino: '#b39c7c', screed: '#8b8985', boardsRed: '#6a231d', balconyOld: '#a9c2c4', redwood: '#6b2e1a', oldDoor: '#a85b2c', mirrorBack: '#8a8d8c', lamp: '#ffffff', lampBody: '#8d8d8c',
 }
-export const NO_OCCLUDE = new Set(['glass', 'lamp', 'lampBody'])
+export const NO_OCCLUDE = new Set(['glass', 'lamp', 'lampBody', 'curtainPrint', 'glow:paper'])
