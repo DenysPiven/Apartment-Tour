@@ -1,0 +1,717 @@
+import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+const PI = Math.PI
+const soft = (b, mat, a, c, r = 0.05, rot, tess = 0.16) => {
+  const size = c.map((v, i) => v - a[i])
+  b.geo(mat, new RoundedBoxGeometry(...size, 3, Math.min(r, ...size.map((s) => s / 2.05))), {
+    pos: a.map((v, i) => (v + c[i]) / 2), rot, tess,
+  })
+}
+
+// Flat shape in the x/z plane extruded upwards.
+function slab(b, mat, y, thickness, draw, tess = 0.15) {
+  const shape = new THREE.Shape()
+  draw(shape)
+  const g = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 14 })
+  g.rotateX(PI / 2)
+  b.geo(mat, g, { pos: [0, y + thickness, 0], tess })
+}
+
+// Flips a surface so that its inner side is the visible one.
+function inward(g) {
+  g.index.array.reverse()
+  g.attributes.normal.array.forEach((v, i, a) => { a[i] = -v })
+  return g
+}
+
+// Cloth draped as a height field.
+function drape(b, mat, x0, z0, x1, z1, height, step = 0.05) {
+  const nx = Math.round((x1 - x0) / step)
+  const nz = Math.round((z1 - z0) / step)
+  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz)
+  g.rotateX(-PI / 2)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i) + (x0 + x1) / 2, p.getZ(i) + (z0 + z1) / 2]
+    p.setXYZ(i, x, height(x, z), z)
+  }
+  g.computeVertexNormals()
+  b.geo(mat, g)
+}
+
+const wrinkle = (x, z) => 0.5 * Math.sin(x * 9 + 3 * Math.sin(z * 5)) + 0.3 * Math.sin(z * 14 + 2 * Math.sin(x * 8)) + 0.2 * Math.sin((x + z) * 23)
+
+const GAME_COLORS = ['#7d1f22', '#1f3d63', '#d9832b', '#23242a', '#3f6b42', '#5c3d77', '#c9b48a', '#14161c', '#b43a2f', '#2d6d84', '#e3bf3d', '#d8d4c9']
+
+// Stack of board game boxes filling the given volume from the bottom up.
+function games(b, x0, x1, z0, z1, y0, y1, thin = 0.055) {
+  let y = y0
+  while (true) {
+    const h = thin * (0.75 + b.random() * 0.7)
+    if (y + h > y1) break
+    const j = () => b.random() * 0.02
+    b.box(GAME_COLORS[Math.floor(b.random() * GAME_COLORS.length)], [x0 + j(), y, z0 + j()], [x1 - j(), y + h - 0.003, z1 - j()])
+    y += h
+  }
+}
+
+// Black metal frame with wooden shelves.
+function rack(b, x0, x1, z0, z1, levels, top, { mat = 'oak', post = 0.022 } = {}) {
+  for (const x of [x0, x1 - post]) for (const z of [z0, z1 - post]) b.box('#141416', [x, 0, z], [x + post, top, z + post])
+  for (const y of levels) {
+    b.box(mat, [x0 + post, y, z0 + 0.005], [x1 - post, y + 0.016, z1 - 0.005])
+    b.box('#141416', [x0, y - 0.02, z0], [x1, y, z0 + post])
+    b.box('#141416', [x0, y - 0.02, z1 - post], [x1, y, z1])
+    b.box('#141416', [x0, y - 0.02, z0], [x0 + post, y, z1])
+    b.box('#141416', [x1 - post, y - 0.02, z0], [x1, y, z1])
+  }
+}
+
+function radiator(b, x0, x1, z0, z1, y0 = 0.14, y1 = 0.66, color = '#eeeeea') {
+  const alongX = x1 - x0 > z1 - z0
+  const len = alongX ? x1 - x0 : z1 - z0
+  const n = Math.round(len / 0.085)
+  for (let i = 0; i < n; i++) {
+    const t = (i * len) / n
+    const a = alongX ? [x0 + t, y0, z0] : [x0, y0, z0 + t]
+    const c = alongX ? [x0 + t + 0.066, y1, z1] : [x1, y1, z0 + t + 0.066]
+    soft(b, color, a, c, 0.025, undefined, 0)
+  }
+}
+
+function socket(b, x, y, z, rotation, n = 1) {
+  b.at(x, y, z, rotation, () => {
+    b.box('#f6f6f3', [-0.04 * n, -0.04, 0], [0.04 * n, 0.04, 0.009])
+    for (let i = 0; i < n; i++) b.cyl('#dadad6', -0.04 * (n - 1) + i * 0.08, -0.004, 0.0095, 0.024, 0.006, { rot: [PI / 2, 0, 0], sides: 16 })
+  })
+}
+
+// White dining chair with a crossed back, facing local +z.
+function chair(b, x, z, rotation, reach = 0.2) {
+  b.at(x, 0, z, rotation, () => {
+    const c = '#e9e8e3'
+    for (const s of [-1, 1]) {
+      b.box(c, [s * 0.19 - 0.018, 0, 0.16], [s * 0.19 + 0.018, 0.44, 0.196])
+      b.bar(c, [s * 0.19, 0, -0.2], [s * 0.19, 0.45, -0.185], 0.02, 6)
+      b.bar(c, [s * 0.19, 0.45, -0.185], [s * 0.19, 0.93, -0.25], 0.02, 6)
+      b.box(c, [s * 0.19 - 0.01, 0.2, -0.18], [s * 0.19 + 0.01, 0.23, 0.17])
+    }
+    b.box(c, [-0.21, 0.42, -0.2], [0.21, 0.455, 0.2])
+    soft(b, '#a7a6a2', [-0.2, 0.455, -0.17], [0.2, 0.5, 0.2], 0.022)
+    b.box(c, [-0.2, 0.83, -0.262], [0.2, 0.92, -0.232])
+    b.box(c, [-0.19, 0.53, -0.212], [0.19, 0.565, -0.188])
+    b.bar(c, [-0.18, 0.56, -0.2], [0.18, 0.84, -0.24], 0.013, 6)
+    b.bar(c, [0.18, 0.56, -0.2], [-0.18, 0.84, -0.24], 0.013, 6)
+    b.solid(-reach, -reach, reach, reach)
+  })
+}
+
+function kitchen(b) {
+  const room = 'kitchen'
+  b.item('kitchen-backsplash', { room, name: 'Stone backsplash' }, () => {
+    b.quad('marble', [9.94, 0.85, 0.5], [0, 0, 3.01], [0, 0.6, 0], { step: 0.1 })
+    b.quad('marble', [9.95, 0.85, 3.5], [-0.62, 0, 0], [0, 0.6, 0], { step: 0.1, offset: [3.01, 0] })
+    b.quad('#eceae3', [9.943, 0.03, 0.5], [0, 0, 3.01], [0, 0.81, 0], { step: 0.1 })
+    for (const z of [1.3, 2.75]) socket(b, 9.938, 1.08, z, -PI / 2, z < 2 ? 4 : 2)
+    socket(b, 9.94, 2.05, 1.55, -PI / 2, 2)
+    b.at(9.94, 0.5, 0.95, -PI / 2, () => b.box('#f6f6f3', [-0.04, -0.15, 0], [0.04, 0.15, 0.009]))
+    b.cyl('#2a2420', 9.935, 2.13, 2.45, 0.05, 0.012, { rot: [0, 0, PI / 2] })
+  })
+  b.item('kitchen-pipes', { room, name: 'Gas pipe' }, () => {
+    b.bar('#e8e6dd', [9.88, 0, 0.62], [9.88, 2.5, 0.62], 0.022, 12)
+    b.bar('#e8e6dd', [9.88, 1.62, 0.74], [9.88, 1.95, 0.74], 0.014, 10)
+    b.bar('#d9b93a', [9.88, 0.5, 0.74], [9.88, 1.62, 0.74], 0.009)
+    b.box('#c9c8c0', [9.83, 1.66, 0.69], [9.93, 1.78, 0.79])
+    b.bar('#e8e6dd', [7.62, 0, 0.56], [7.62, 2.5, 0.56], 0.02, 12)
+    radiator(b, 8.35, 9.2, 0.52, 0.62)
+  })
+  b.item('fridge', { room, name: 'Fridge' }, () => {
+    b.box('steel', [7.58, 0.03, 0.62], [8.2, 2.0, 1.22], { step: 0.12 })
+    b.box('steel', [8.2, 0.05, 0.625], [8.24, 0.74, 1.215], { step: 0.12 })
+    b.box('steel', [8.2, 0.755, 0.625], [8.24, 2.0, 1.215], { step: 0.12 })
+    const magnets = [['#e6c235', 7.95, 1.76], ['#f0efe9', 7.86, 1.74], ['#d0562e', 7.99, 1.6], ['#5e9c48', 7.88, 1.58], ['#c23b3b', 7.94, 1.51], ['#e8e4d8', 7.68, 1.5], ['#e8e4d8', 7.67, 1.38], ['#97c23c', 7.67, 1.22]]
+    for (const [c, x, y] of magnets) b.box(c, [x, y, 1.22], [x + 0.07, y + 0.05, 1.226])
+    b.solid(7.55, 0.5, 8.24, 1.22)
+  })
+  b.item('dining-table', { room, name: 'Dining table' }, () => {
+    for (const x of [7.66, 8.32]) for (const z of [1.78, 2.82]) b.box('#e9e8e3', [x, 0, z], [x + 0.055, 0.71, z + 0.055])
+    b.box('#e9e8e3', [7.64, 0.62, 1.76], [8.4, 0.72, 2.9])
+    b.box('cloth', [7.6, 0.72, 1.7], [8.43, 0.737, 2.95], { grain: false, step: 0.09 })
+    for (const [o, u] of [[[7.6, 0.53, 2.953], [0.833, 0, 0]], [[8.433, 0.53, 2.953], [0, 0, -1.256]], [[8.433, 0.53, 1.697], [-0.833, 0, 0]]]) {
+      b.quad('cloth', o, u, [0, 0.207, 0])
+    }
+    b.solid(7.55, 1.7, 8.43, 2.95)
+    const y = 0.737
+    b.cyl('#eceade', 8.0, y, 2.3, 0.07, 0.015, { top: 0.12 })
+    b.box('#b98955', [7.85, y, 1.98], [8.17, y + 0.035, 2.2])
+    b.box('#4c4148', [8.02, y, 1.74], [8.36, y + 0.004, 2.02])
+    b.box('#d8a59a', [8.08, y + 0.004, 1.78], [8.18, y + 0.006, 1.88])
+    b.bar('#dc57b4', [8.14, y + 0.012, 1.92], [8.24, y + 0.012, 1.8], 0.012)
+    b.box('#dfb72f', [7.7, y, 2.08], [7.84, y + 0.06, 2.2])
+    b.box('#8b6747', [7.98, y, 2.47], [8.14, y + 0.07, 2.6])
+    b.box('#b7d33a', [7.72, y, 2.62], [7.86, y + 0.02, 2.74])
+    b.cyl('#22231f', 7.86, y, 2.44, 0.045, 0.16)
+    b.cyl('#20201f', 7.72, y, 1.84, 0.07, 0.03)
+    b.cyl('#9fb0b4', 7.72, y + 0.03, 1.84, 0.065, 0.16)
+    b.cyl('#20201f', 7.72, y + 0.19, 1.84, 0.06, 0.02)
+    socket(b, 7.556, 0.98, 1.5, PI / 2)
+  })
+  b.item('dining-chairs', { room, name: 'Dining chairs' }, () => {
+    // Smaller obstacle: this chair stands right in the doorway and must let people pass.
+    chair(b, 8.02, 3.13, PI, 0.1)
+    chair(b, 8.58, 2.55, -PI / 2)
+    chair(b, 8.58, 2.0, -PI / 2)
+    chair(b, 7.9, 1.48, 0)
+  })
+  b.item('drying-rack', { room, name: 'Drying rack' }, () => {
+    const c = '#c9ccce'
+    const y = 0.92
+    const [x0, x1, z0, z1] = [9.32, 9.86, 1.25, 2.95]
+    for (const [a, d] of [[[x0, y, z0], [x1, y, z0]], [[x0, y, z1], [x1, y, z1]], [[x0, y, z0], [x0, y, z1]], [[x1, y, z0], [x1, y, z1]]]) b.bar(c, a, d, 0.01)
+    for (let i = 1; i < 9; i++) b.bar(c, [x0 + ((x1 - x0) * i) / 9, y, z0], [x0 + ((x1 - x0) * i) / 9, y, z1], 0.004, 6)
+    for (const x of [x0, x1]) {
+      b.bar(c, [x, 0.01, 1.6], [x, y, 2.5], 0.01)
+      b.bar(c, [x, 0.01, 2.5], [x, y, 1.6], 0.01)
+      b.box('#b6e31f', [x - 0.02, y - 0.02, z0 - 0.03], [x + 0.02, y + 0.02, z0 + 0.03])
+    }
+    b.bar(c, [x0, 0.01, 1.6], [x1, 0.01, 1.6], 0.01)
+    b.bar(c, [x0, 0.01, 2.5], [x1, 0.01, 2.5], 0.01)
+    drape(b, 'laundry', 9.2, 1.6, 9.9, 3.0, (x, z) => 0.98 + 0.035 * wrinkle(x, z) - (x < 9.3 ? (9.3 - x) * 4.8 * (1 + 0.25 * Math.sin(z * 7)) : 0), 0.04)
+    b.box('#131315', [9.5, 0.6, 1.36], [9.53, 0.93, 1.5])
+    b.solid(9.2, 1.22, 9.95, 3.0)
+  })
+  b.item('kitchen-towel', { room, name: 'Floor towel' }, () => {
+    b.at(8.95, 0, 3.12, 0.12, () => drape(b, '#e6e1cf', -0.32, -0.25, 0.32, 0.25, (x, z) => 0.012 + 0.006 * wrinkle(x, z), 0.06))
+  })
+}
+
+function toilet(b) {
+  const room = 'toilet'
+  const z = 4.01
+  b.item('toilet', { room, name: 'Toilet' }, () => {
+    const c = '#eeefec'
+    soft(b, c, [9.7, 0.4, z - 0.18], [9.88, 0.8, z + 0.18], 0.04)
+    b.cyl('#c8cacb', 9.79, 0.8, z, 0.022, 0.008)
+    b.geo(c, new THREE.CylinderGeometry(0.19, 0.12, 0.38, 28, 4), { pos: [9.52, 0.2, z], scale: [1.35, 1, 0.95] })
+    b.geo('#f6f6f3', new THREE.CylinderGeometry(0.19, 0.19, 0.035, 30), { pos: [9.5, 0.41, z], scale: [1.38, 1, 1] })
+    b.bar('#d7d8d4', [9.9, 0.55, 3.64], [9.9, 0.55, 4.38], 0.013)
+    b.bar('#d7d8d4', [9.9, 0.5, 3.75], [9.9, 1.6, 3.78], 0.01)
+    b.cyl('#161617', 9.75, 0, 3.72, 0.045, 0.2)
+    b.bar('#161617', [9.75, 0.2, 3.72], [9.75, 0.4, 3.72], 0.008)
+    b.solid(9.22, 3.8, 9.95, 4.2)
+  })
+  b.item('toilet-mosaic', { room, name: 'Mosaic' }, () => b.quad('mosaic', [9.944, 0.5, 3.62], [0, 0, 0.78], [0, 1.0, 0]))
+  b.item('boiler', { room, name: 'Water heater' }, () => {
+    b.geo('#e9eef0', new THREE.CapsuleGeometry(0.215, 0.62, 5, 32), { pos: [9.71, 2.0, z], scale: [1, 0.92, 1], tess: 0.2 })
+    b.box('#d3d8d8', [9.49, 1.66, z - 0.04], [9.5, 1.8, z + 0.04])
+  })
+  b.item('toilet-small', { room, name: 'WC accessories' }, () => {
+    b.box('#151516', [8.95, 0.78, 3.61], [9.13, 0.8, 3.72])
+    b.box('#151516', [8.97, 0.7, 3.61], [9.11, 0.78, 3.625])
+    slab(b, '#7b736f', 0.001, 0.014, (s) => {
+      s.moveTo(8.62, 3.74); s.lineTo(9.12, 3.74); s.bezierCurveTo(9.24, 3.74, 9.24, 3.86, 9.12, 3.88)
+      s.bezierCurveTo(8.98, 3.92, 8.98, 4.1, 9.12, 4.14); s.bezierCurveTo(9.24, 4.16, 9.24, 4.28, 9.12, 4.28); s.lineTo(8.62, 4.28)
+    })
+  })
+}
+
+function bath(b) {
+  const room = 'bath'
+  b.item('bathtub', { room, name: 'Bathtub' }, () => {
+    const c = '#efebdc'
+    const [x0, x1, z0, z1, h] = [9.24, 9.95, 4.51, 6.21, 0.58]
+    b.quad('tile', [x0, 0, z0], [0, 0, z1 - z0], [0, h - 0.03, 0], { offset: [z0, 0] })
+    b.box(c, [x0 - 0.02, h - 0.03, z0], [x0 + 0.06, h, z1])
+    b.box(c, [x1 - 0.04, h - 0.03, z0], [x1, h, z1])
+    b.box(c, [x0, h - 0.03, z0], [x1, h, z0 + 0.06])
+    b.box(c, [x0, h - 0.03, z1 - 0.06], [x1, h, z1])
+    const [a0, a1, c0, c1, y] = [x0 + 0.06, x1 - 0.04, z0 + 0.06, z1 - 0.06, 0.18]
+    const [f0, f1, g0, g1] = [a0 + 0.08, a1 - 0.08, c0 + 0.1, c1 - 0.25]
+    const face = (p, q, r, s) => {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute([...p, ...q, ...r, ...p, ...r, ...s], 3))
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2))
+      g.computeVertexNormals()
+      b.geo(c, g, { tess: 0.14 })
+    }
+    const top = [[a0, h, c0], [a1, h, c0], [a1, h, c1], [a0, h, c1]]
+    const low = [[f0, y, g0], [f1, y, g0], [f1, y, g1], [f0, y, g1]]
+    for (let i = 0; i < 4; i++) face(low[i], low[(i + 1) % 4], top[(i + 1) % 4], top[i])
+    face(low[0], low[3], low[2], low[1])
+    b.bar('#c3c6c8', [9.6, 0.85, 4.52], [9.6, 0.85, 4.62], 0.02)
+    b.bar('#c3c6c8', [9.48, 0.85, 4.58], [9.72, 0.85, 4.58], 0.016)
+    b.bar('#c3c6c8', [9.62, 0.95, 4.55], [9.62, 2.0, 4.55], 0.011)
+    b.cyl('#c3c6c8', 9.62, 1.98, 4.64, 0.07, 0.02)
+    b.bar('#c3c6c8', [9.24, 2.12, 4.51], [9.24, 2.12, 6.21], 0.012)
+    b.cyl('#b3242c', 9.84, 0.58, 4.58, 0.03, 0.17)
+    b.solid(x0 - 0.02, z0, x1, z1)
+  })
+  b.item('shower-curtain', { room, name: 'Shower curtain' }, () => {
+    const g = new THREE.PlaneGeometry(0.42, 1.72, 28, 10)
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) p.setZ(i, 0.035 * Math.sin(p.getX(i) * 75))
+    g.computeVertexNormals()
+    b.geo('photo:curtain', g, { pos: [9.22, 1.25, 5.98], rot: [0, -PI / 2, 0] })
+  })
+  b.item('washing-machine', { room, name: 'Washing machine' }, () => {
+    const [x0, x1, z0, z1] = [8.6, 9.19, 5.76, 6.18]
+    soft(b, '#e4e6ea', [x0, 0.01, z0], [x1, 0.85, z1], 0.025)
+    b.box('#f0f1f3', [x0 + 0.01, 0.7, z0 - 0.006], [x1 - 0.01, 0.82, z0 + 0.01])
+    b.geo('#f4f5f6', new THREE.TorusGeometry(0.16, 0.035, 12, 40), { pos: [8.895, 0.42, z0 - 0.005] })
+    b.cyl('gloss', 8.895, 0.415, z0 - 0.002, 0.14, 0.02, { rot: [PI / 2, 0, 0], sides: 36 })
+    for (const x of [8.72, 8.8, 9.02]) b.cyl('#fbfbfb', x, 0.75, z0 - 0.012, 0.022, 0.02, { rot: [PI / 2, 0, 0] })
+    b.geo('#2745b4', new THREE.CylinderGeometry(0.225, 0.15, 0.15, 36, 2, true), { pos: [8.9, 0.927, 5.94] })
+    b.geo('#2745b4', inward(new THREE.CylinderGeometry(0.221, 0.146, 0.15, 36, 2, true)), { pos: [8.9, 0.928, 5.94] })
+    b.geo('#2745b4', new THREE.TorusGeometry(0.225, 0.008, 8, 40), { pos: [8.9, 1.002, 5.94], rot: [PI / 2, 0, 0] })
+    b.cyl('#2745b4', 8.9, 0.852, 5.94, 0.148, 0.006)
+    b.solid(x0, z0, x1, 6.21)
+  })
+  b.item('bath-towel', { room, name: 'Towel rail' }, () => {
+    b.bar('#d9d9d3', [8.52, 1.78, 6.195], [9.2, 1.72, 6.195], 0.014)
+    b.box('#b3242c', [8.58, 1.77, 6.11], [8.68, 1.8, 6.17])
+    const g = new THREE.PlaneGeometry(0.46, 0.85, 22, 12)
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) p.setZ(i, 0.012 * Math.sin(p.getX(i) * 34) + 0.006 * Math.sin(p.getX(i) * 71))
+    g.computeVertexNormals()
+    b.geo('#2b2523', g, { pos: [8.92, 1.33, 6.185], rot: [0, PI, 0] })
+  })
+  b.item('bath-vanity', { room, name: 'Vanity and mirror' }, () => {
+    b.box('#f0f0ee', [8.64, 0.08, 4.53], [9.18, 0.78, 4.88])
+    b.box('#c9c9c6', [8.908, 0.1, 4.88], [8.912, 0.74, 4.883])
+    for (const x of [8.88, 8.94]) b.bar('#b9bcbe', [x, 0.55, 4.9], [x, 0.66, 4.9], 0.005)
+    soft(b, '#f7f7f5', [8.6, 0.78, 4.51], [9.21, 0.86, 4.95], 0.035)
+    b.geo('#dfe2e2', new THREE.CylinderGeometry(0.19, 0.13, 0.004, 32), { pos: [8.905, 0.862, 4.76], scale: [1.2, 1, 0.72] })
+    b.cyl('#a9acae', 8.905, 0.863, 4.76, 0.022, 0.004)
+    b.bar('#c3c6c8', [8.905, 0.86, 4.58], [8.905, 0.97, 4.58], 0.015)
+    b.bar('#c3c6c8', [8.905, 0.95, 4.58], [8.905, 0.93, 4.7], 0.011)
+    b.box('#86a08a', [8.67, 0.862, 4.56], [8.79, 0.885, 4.64])
+    b.box('#e0922c', [8.99, 0.862, 4.54], [9.08, 0.9, 4.6])
+    b.cyl('#eceae6', 9.14, 0.862, 4.57, 0.028, 0.13)
+    b.box('#f2f2f0', [8.6, 1.18, 4.51], [8.83, 1.98, 4.68])
+    b.box('#f2f2f0', [8.6, 1.15, 4.51], [9.22, 1.18, 4.69])
+    b.box('#f2f2f0', [8.6, 1.98, 4.51], [9.22, 2.01, 4.74])
+    b.box('#d8dbd9', [8.83, 1.18, 4.512], [9.2, 1.98, 4.52])
+    b.bar('#b9bcbe', [8.81, 1.3, 4.695], [8.81, 1.42, 4.695], 0.006)
+    b.solid(8.6, 4.51, 9.22, 4.95)
+  })
+  b.item('bath-mat', { room, name: 'Bath mat' }, () => b.box('#2d2826', [8.62, 0, 5.02], [9.16, 0.012, 5.7]))
+}
+
+function hall(b) {
+  const room = 'hall'
+  b.item('inverter', { room, name: 'Inverter and battery' }, () => {
+    soft(b, '#e9e9e4', [8.2, 1.15, 5.72], [8.39, 1.85, 6.1], 0.025)
+    b.cyl('#a9abac', 8.197, 1.6, 5.91, 0.1, 0.006, { rot: [0, 0, PI / 2], sides: 32 })
+    b.box('#454b4f', [8.19, 1.57, 5.87], [8.194, 1.64, 5.95])
+    b.box('#cfcfca', [8.197, 1.36, 5.73], [8.199, 1.364, 6.09])
+    b.box('#e7a92a', [8.194, 1.25, 5.89], [8.197, 1.28, 5.93])
+    b.box('#2b35ff', [8.24, 1.36, 5.712], [8.26, 1.38, 5.718])
+    b.bar('#b3272a', [8.32, 1.15, 5.82], [8.3, 0.58, 5.84], 0.007)
+    b.bar('#1b1b1c', [8.32, 1.15, 5.85], [8.31, 0.58, 5.9], 0.007)
+    soft(b, '#ecece8', [8.2, 0.02, 5.66], [8.36, 0.58, 6.02], 0.015)
+    b.box('#d8602c', [8.22, 0.582, 5.78], [8.3, 0.586, 5.86])
+    b.solid(8.18, 5.66, 8.4, 6.02)
+  })
+  b.item('vacuum', { room, name: 'Cordless vacuum' }, () => {
+    soft(b, '#1d6d78', [8.1, 0.92, 6.08], [8.3, 1.1, 6.2], 0.05)
+    b.cyl('#5d5f60', 8.15, 0.78, 6.14, 0.05, 0.16)
+    b.bar('#1c1c1e', [8.2, 0.92, 6.15], [8.02, 0.07, 6.12], 0.016)
+    b.box('#1c2c30', [7.9, 0.0, 6.06], [8.14, 0.06, 6.16])
+    socket(b, 8.05, 0.3, 6.308, PI)
+  })
+  b.item('hall-stand', { room, name: 'Hall stand with mirror' }, () => {
+    // Open rounded shelves at the door end, mirror in the middle, coat hooks next to the wardrobe.
+    const [z1, zf] = [6.31, 5.95]
+    b.box('alder', [6.18, 0.03, 6.28], [6.46, 2.02, 6.31])
+    for (const y of [0.03, 0.98, 1.22, 1.5]) {
+      slab(b, 'alder', y, 0.022, (s) => {
+        s.moveTo(6.18, z1); s.lineTo(6.45, z1); s.bezierCurveTo(6.47, 6.12, 6.36, y < 0.5 ? 6.0 : 6.1, 6.18, y < 0.5 ? 5.98 : 6.1)
+      })
+    }
+    soft(b, '#35b49c', [6.22, 1.52, 6.14], [6.42, 1.6, 6.28], 0.035)
+    b.box('#1f1f20', [6.24, 1.245, 6.26], [6.3, 1.33, 6.28])
+    b.cyl('#f0efeb', 6.3, 1.0, 6.2, 0.03, 0.14)
+    b.box('alder', [5.72, 0.03, zf], [6.18, 0.8, z1])
+    b.box('alder', [5.7, 0.8, zf - 0.03], [6.2, 0.83, z1])
+    b.box('#8a5a25', [5.948, 0.05, zf - 0.003], [5.952, 0.62, zf])
+    b.box('#8a5a25', [5.73, 0.62, zf - 0.003], [6.17, 0.624, zf])
+    for (const x of [5.92, 5.98]) b.bar('#c3c6c8', [x, 0.42, zf - 0.02], [x, 0.52, zf - 0.02], 0.005)
+    b.box('#cfd3d2', [5.75, 0.86, 6.295], [6.15, 1.95, 6.3])
+    b.box('alder', [5.03, 0.03, zf], [5.7, 0.42, z1])
+    b.box('#8a5a25', [5.363, 0.05, zf - 0.003], [5.367, 0.4, zf])
+    for (const x of [5.2, 5.53]) b.bar('#c3c6c8', [x - 0.04, 0.3, zf - 0.02], [x + 0.04, 0.3, zf - 0.02], 0.005)
+    b.box('alder', [5.03, 1.62, 6.28], [5.7, 1.74, 6.31])
+    b.box('alder', [5.03, 1.1, 6.285], [5.7, 1.2, 6.31])
+    slab(b, 'alder', 2.02, 0.025, (s) => {
+      s.moveTo(5.03, z1); s.lineTo(6.48, z1); s.bezierCurveTo(6.5, 6.1, 6.4, 6.0, 6.2, 6.0); s.lineTo(5.7, 6.04); s.lineTo(5.03, 5.98)
+    })
+    for (let i = 0; i < 4; i++) b.bar('#c3c6c8', [5.15 + i * 0.15, 1.68, 6.28], [5.15 + i * 0.15, 1.66, 6.22], 0.008)
+    b.solid(5.0, zf, 6.2, z1)
+    b.solid(6.2, 6.02, 6.46, z1)
+  })
+  b.item('coat', { room, name: 'Coat' }, () => {
+    soft(b, '#15161a', [5.1, 0.86, 6.03], [5.42, 1.52, 6.22], 0.08)
+    soft(b, '#15161a', [5.16, 1.48, 6.08], [5.36, 1.7, 6.22], 0.07)
+    for (const s of [-1, 1]) b.bar('#17181c', [5.26 + s * 0.15, 1.47, 6.12], [5.26 + s * 0.19, 0.95, 6.1], 0.05, 12)
+  })
+  b.item('hall-wardrobe', { room, name: 'Sliding wardrobe' }, () => {
+    const [x0, x1, z0, z1, h] = [3.22, 5.0, 5.78, 6.31, 2.36]
+    b.box('alder', [x1 - 0.02, 0, z0 - 0.02], [x1, h, z1])
+    b.box('alder', [x0, h - 0.08, z0 - 0.03], [x1, h, z1])
+    b.box('alder', [x0, 0, z0 - 0.02], [x1, 0.06, z0 + 0.06])
+    const w = (x1 - 0.02 - x0) / 3
+    for (let i = 0; i < 3; i++) {
+      const a = x0 + i * w
+      const z = i === 1 ? z0 + 0.03 : z0
+      b.box(i === 1 ? 'mirrorBack' : 'alder', [a + 0.02, 0.08, z], [a + w - 0.02, h - 0.1, z + 0.02], { grain: i !== 1 })
+      for (const e of [a, a + w - 0.025]) b.box('#c5c8ca', [e, 0.06, z - 0.008], [e + 0.025, h - 0.08, z + 0.02])
+    }
+    b.solid(x0 - 0.02, z0 - 0.02, x1, z1)
+  })
+  b.item('doormat', { room, name: 'Doormat' }, () => {
+    b.box('#39383a', [5.0, 0, 5.3], [6.3, 0.01, 5.85])
+    b.box('#39383a', [6.6, 0, 6.2], [7.3, 0.01, 6.5])
+    b.at(7.35, 0, 4.75, 0.3, () => drape(b, '#e2dccb', -0.3, -0.22, 0.3, 0.22, (x, z) => 0.012 + 0.006 * wrinkle(x, z), 0.06))
+  })
+  b.item('shoes', { room, name: 'Shoes' }, () => {
+    for (const x of [5.82, 5.95]) {
+      soft(b, '#131314', [x, 0.01, 5.66], [x + 0.1, 0.09, 5.93], 0.04)
+      soft(b, '#131314', [x, 0.06, 5.82], [x + 0.1, 0.2, 5.93], 0.04)
+    }
+  })
+  b.item('hall-sockets', { room, quiet: true }, () => {
+    for (const [x, y, z, r] of [[8.396, 1.05, 5.62, -PI / 2], [8.396, 1.05, 4.6, -PI / 2], [6.05, 1.05, 4.464, 0]]) socket(b, x, y, z, r)
+  })
+}
+
+function living(b) {
+  const room = 'living'
+  b.item('sofa', { room, name: 'Sofa' }, () => {
+    b.box('wenge', [3.24, 0.05, 2.12], [4.1, 0.26, 4.3])
+    soft(b, 'sofa', [3.46, 0.24, 2.14], [4.16, 0.46, 4.3], 0.06)
+    soft(b, 'sofa', [3.23, 0.24, 2.14], [3.5, 0.84, 4.3], 0.07)
+    b.box('wenge', [3.24, 0, 2.02], [4.14, 0.56, 2.12])
+    soft(b, 'wenge', [3.24, 0.55, 1.99], [4.18, 0.6, 2.17], 0.02)
+    b.box('#1a1a1c', [3.86, 0.6, 2.05], [4.02, 0.618, 2.1])
+    const pillow = (p, r) => {
+      const g = new RoundedBoxGeometry(0.44, 0.42, 0.13, 6, 0.06)
+      const q = g.attributes.position
+      for (let i = 0; i < q.count; i++) {
+        const k = 1 - 1.6 * Math.max(Math.abs(q.getX(i) / 0.44), Math.abs(q.getY(i) / 0.42)) ** 2
+        q.setZ(i, q.getZ(i) * Math.max(0.2, k + 0.45))
+      }
+      g.computeVertexNormals()
+      b.geo('#15253f', g, { pos: p, rot: r })
+    }
+    pillow([3.42, 1.02, 2.55], [0, PI / 2, 0.08])
+    pillow([3.72, 0.62, 4.16], [0.3, 0, 0])
+    b.solid(3.2, 1.99, 4.16, 4.35)
+  })
+  b.item('armchair', { room, name: 'Armchair' }, () => {
+    soft(b, 'armchair', [3.3, 0.08, 1.31], [4.08, 0.42, 1.95], 0.06)
+    soft(b, 'armchair', [3.5, 0.36, 1.43], [4.12, 0.52, 1.83], 0.07)
+    soft(b, 'armchair', [3.28, 0.4, 1.4], [3.56, 1.08, 1.86], 0.1)
+    soft(b, 'armchair', [3.3, 0.85, 1.42], [3.6, 1.1, 1.84], 0.1)
+    for (const z of [1.28, 1.82]) soft(b, 'armchair', [3.36, 0.2, z], [4.06, 0.62, z + 0.16], 0.07)
+    b.solid(3.25, 1.28, 4.12, 1.98)
+  })
+  b.item('air-conditioner', { room, name: 'Air conditioner' }, () => {
+    soft(b, '#f1f1ee', [3.3, 2.08, 0.5], [4.15, 2.38, 0.72], 0.04)
+    b.box('#bdbebc', [3.36, 2.1, 0.718], [4.09, 2.106, 0.722])
+  })
+  b.item('living-blind', { room, name: 'Roller blind' }, () => {
+    b.box('#f4f3ee', [5.82, 1.35, 0.36], [6.46, 2.2, 0.364])
+    b.cyl('#f4f3ee', 6.14, 1.87, 0.37, 0.02, 0.64, { rot: [0, 0, PI / 2] })
+  })
+  b.item('living-radiator', { room }, () => radiator(b, 4.6, 6.2, 0.52, 0.6))
+  b.item('tv-trolley', { room, name: 'Side table' }, () => {
+    b.box('oak', [4.72, 0.74, 0.62], [5.42, 0.765, 1.02])
+    for (const x of [4.8, 5.32]) b.box('oak', [x, 0.06, 0.68], [x + 0.02, 0.74, 0.96])
+    for (const y of [0.1, 0.38, 0.6]) b.box('oak', [4.82, y, 0.66], [5.32, y + 0.018, 0.98])
+    b.solid(4.72, 0.6, 5.42, 1.02)
+  })
+  b.item('folded-table', { room, name: 'Folding table' }, () => {
+    b.box('maple', [5.62, 0.05, 0.64], [6.42, 0.74, 0.88])
+    b.box('maple', [5.6, 0.74, 0.62], [6.44, 0.762, 0.9])
+    b.at(6.22, 0.762, 0.77, 0.5, () => {
+      b.box('#d9a12a', [-0.14, 0, -0.1], [0.14, 0.06, 0.1])
+      b.box('#2a2a30', [-0.13, 0.06, -0.09], [0.1, 0.062, 0.06])
+    })
+    b.solid(5.6, 0.6, 6.44, 0.9)
+  })
+  b.item('shelf-north', { room, name: 'Collection shelves' }, () => {
+    rack(b, 6.72, 7.38, 0.53, 0.87, [0.06, 0.42, 0.78, 1.14, 1.5, 1.8], 1.82)
+    b.box('#2b5c8c', [6.78, 0.08, 0.58], [7.12, 0.32, 0.8])
+    games(b, 6.8, 7.2, 0.57, 0.83, 0.44, 0.7)
+    b.cyl('#1d5fc0', 7.28, 0.436, 0.74, 0.05, 0.05)
+    b.box('#1b1c22', [6.98, 0.8, 0.6], [7.28, 0.97, 0.82])
+    b.cyl('#dcc39b', 6.84, 0.796, 0.74, 0.045, 0.1)
+    for (const x of [-0.03, 0, 0.03]) {
+      b.bar('#5d8a4d', [6.84, 0.89, 0.74], [6.84 + x * 1.5, 1.04, 0.74 + x / 2], 0.004, 6)
+      b.geo('#e39a8c', new THREE.SphereGeometry(0.022, 10, 8), { pos: [6.84 + x * 1.5, 1.055, 0.74 + x / 2], scale: [1, 1.4, 1] })
+    }
+    games(b, 6.78, 6.98, 0.58, 0.82, 1.16, 1.4)
+    soft(b, '#c22a22', [7.1, 1.16, 0.66], [7.28, 1.42, 0.78], 0.06)
+    games(b, 6.8, 7.05, 0.57, 0.82, 1.52, 1.74)
+    games(b, 7.1, 7.32, 0.57, 0.82, 1.52, 1.7)
+    b.geo('#0d0d0f', new THREE.ConeGeometry(0.12, 0.58, 20, 5), { pos: [7.2, 2.1, 0.68] })
+    b.geo('#efeee9', new THREE.SphereGeometry(0.06, 16, 12), { pos: [7.17, 1.98, 0.79], scale: [1, 1.3, 0.35] })
+    b.geo('#df8a1f', new THREE.SphereGeometry(0.045, 14, 10), { pos: [6.86, 1.92, 0.7] })
+    b.cyl('#2a2b33', 6.95, 1.816, 0.7, 0.05, 0.09)
+    b.solid(6.7, 0.5, 7.4, 0.88)
+
+    rack(b, 7.06, 7.38, 0.92, 1.62, [0.06, 0.35, 0.62, 0.88], 0.9)
+    b.quad('photo:collect-top', [7.33, 0.9, 0.94], [0, 0, 0.66], [0, 0.33, 0], { unit: true })
+    games(b, 7.12, 7.34, 0.97, 1.26, 0.08, 0.3)
+    b.box('#131418', [7.12, 0.08, 1.32], [7.34, 0.24, 1.56])
+    b.box('#e6e2d6', [7.1, 0.37, 1.0], [7.22, 0.5, 1.14])
+    b.box('#1f3f78', [7.2, 0.37, 1.2], [7.34, 0.55, 1.36])
+    b.cyl('#d9d2c1', 7.2, 0.37, 1.45, 0.05, 0.14)
+    const cube = ['#2f9b4a', '#d4562a', '#e0c22b', '#2c56b8', '#c43232']
+    cube.forEach((c, i) => b.at(7.18 + (i % 2) * 0.08, 0.636, 1.02 + i * 0.11, i, () => b.box(c, [-0.028, 0, -0.028], [0.028, 0.056, 0.028])))
+    b.solid(7.04, 0.9, 7.4, 1.64)
+  })
+  b.item('tv-stand', { room, name: 'TV stand' }, () => {
+    const [x0, z0, z1] = [6.97, 1.7, 3.02]
+    for (const z of [z0 + 0.06, z1 - 0.09]) for (const x of [x0 + 0.03, 7.32]) b.box('#151517', [x, 0, z], [x + 0.03, 0.14, z + 0.03])
+    b.box('oak', [x0, 0.14, z0], [7.39, 0.16, z1])
+    b.box('oak', [x0, 0.5, z0], [7.39, 0.52, z1])
+    b.box('oak', [x0 + 0.005, 0.16, z0], [7.39, 0.5, z0 + 0.36])
+    b.box('oak', [x0 + 0.005, 0.16, z1 - 0.36], [7.39, 0.5, z1])
+    b.box('oak', [x0 + 0.005, 0.16, z0 + 0.37], [7.39, 0.32, z1 - 0.37])
+    b.box('#19140f', [7.3, 0.32, z0 + 0.36], [7.34, 0.5, z1 - 0.36])
+    b.box('#16171a', [7.05, 0.325, 2.1], [7.28, 0.38, 2.45])
+    b.box('#35363a', [6.99, 0.52, 2.1], [7.1, 0.57, 2.62])
+    b.solid(x0, z0, 7.4, z1)
+  })
+  b.item('tv', { room, name: 'TV' }, () => {
+    b.box('#0a0a0b', [7.2, 0.6, 1.74], [7.235, 1.31, 2.98])
+    b.quad('gloss', [7.198, 0.61, 1.75], [0, 0, 1.22], [0, 0.69, 0])
+    b.box('#0a0a0b', [7.16, 0.52, 2.2], [7.3, 0.6, 2.52])
+  })
+  b.item('wall-art', { room, name: 'Map and posters' }, () => {
+    b.quad('photo:map', [7.392, 1.42, 1.7], [0, 0, 1.24], [0, 0.8, 0], { unit: true })
+    b.quad('photo:art-north', [7.392, 1.6, 1.06], [0, 0, 0.5], [0, 0.42, 0], { unit: true })
+    b.quad('photo:art-south', [7.392, 1.62, 3.04], [0, 0, 0.62], [0, 0.49, 0], { unit: true })
+  })
+  b.item('shelf-south', { room, name: 'Board game shelves' }, () => {
+    rack(b, 7.06, 7.38, 3.08, 3.82, [0.06, 0.32, 0.55, 0.86], 0.88)
+    b.quad('photo:games-top', [7.35, 0.88, 3.09], [0, 0, 0.72], [0, 0.52, 0], { unit: true })
+    games(b, 7.11, 7.35, 3.12, 3.4, 0.34, 0.5)
+    games(b, 7.11, 7.35, 3.12, 3.4, 0.57, 0.8)
+    games(b, 7.12, 7.35, 3.46, 3.76, 0.08, 0.28)
+    games(b, 7.12, 7.35, 3.46, 3.76, 0.34, 0.5)
+    ;['#d8d22d', '#35a04a', '#c23a2c'].forEach((c, i) => b.box(c, [7.14, 0.57, 3.48 + i * 0.1], [7.2, 0.63, 3.54 + i * 0.1]))
+    b.solid(7.04, 3.06, 7.4, 3.84)
+
+    rack(b, 6.66, 7.38, 4.0, 4.33, [0.06, 0.4, 0.76, 1.14, 1.5, 1.86], 1.88)
+    // The end that faces the room shows the real spines.
+    b.quad('photo:games-tall', [6.655, 0.42, 4.02], [0, 0, 0.29], [0, 1.43, 0], { unit: true })
+    for (const [y0, y1] of [[0.08, 0.34], [0.42, 0.72], [0.78, 1.1], [1.16, 1.46], [1.52, 1.82]]) {
+      games(b, 6.69, 6.98, 4.03, 4.31, y0, y1, 0.06)
+      games(b, 7.02, 7.34, 4.03, 4.31, y0, y1 - 0.05, 0.06)
+    }
+    // Model ship on top.
+    soft(b, '#0e0e10', [6.75, 1.9, 4.1], [7.25, 2.0, 4.22], 0.04)
+    for (const [x, h] of [[6.86, 0.3], [7.0, 0.38], [7.14, 0.28]]) {
+      b.bar('#0e0e10', [x, 1.98, 4.16], [x, 1.98 + h, 4.16], 0.006, 6)
+      for (let i = 1; i < 4; i++) b.box('#121214', [x - 0.055, 1.96 + (h * i) / 4, 4.1], [x + 0.055, 1.96 + (h * i) / 4 + 0.06, 4.112])
+    }
+    b.solid(6.64, 3.98, 7.4, 4.35)
+  })
+  b.item('guitar', { room, name: 'Guitar' }, () => {
+    b.at(6.86, 0, 3.78, -0.9, () => {
+      const tilt = [-0.14, 0, 0]
+      b.geo('#131315', new THREE.CylinderGeometry(0.2, 0.2, 0.13, 32), { pos: [0, 0.3, 0.02], rot: [PI / 2 - 0.14, 0, 0] })
+      b.geo('#131315', new THREE.CylinderGeometry(0.15, 0.15, 0.13, 32), { pos: [0, 0.6, -0.02], rot: [PI / 2 - 0.14, 0, 0] })
+      b.geo('#131315', new RoundedBoxGeometry(0.33, 0.4, 0.128, 4, 0.06), { pos: [0, 0.45, 0], rot: tilt })
+      b.geo('#131315', new RoundedBoxGeometry(0.18, 0.62, 0.11, 4, 0.05), { pos: [0, 0.93, -0.07], rot: tilt })
+      b.geo('#b5332f', new THREE.BoxGeometry(0.07, 0.03, 0.004), { pos: [0, 1.06, -0.035], rot: tilt })
+      for (const s of [-1, 1]) b.bar('#0e0e0f', [s * 0.12, 0.12, 0], [s * 0.16, 0.01, 0.14], 0.012)
+    })
+    b.solid(6.7, 3.6, 7.0, 3.95)
+  })
+  b.item('tower-fan', { room, name: 'Humidifier' }, () => {
+    b.cyl('#d6d7d8', 6.3, 0, 4.12, 0.15, 0.025, { sides: 36 })
+    b.cyl('#eeeeec', 6.3, 0.025, 4.12, 0.105, 0.84, { sides: 36 })
+    b.cyl('#cfd1d2', 6.3, 0.865, 4.12, 0.107, 0.025, { sides: 36 })
+    b.cyl('#1a1a1b', 6.3, 0.889, 4.12, 0.03, 0.004)
+    b.box('#141416', [6.26, 0.12, 4.012], [6.33, 0.78, 4.02])
+    socket(b, 5.95, 0.28, 4.346, PI)
+    socket(b, 5.95, 1.05, 4.346, PI)
+    b.solid(6.17, 4.0, 6.44, 4.35)
+  })
+}
+
+function bedroom(b) {
+  const room = 'bedroom'
+  b.item('bed', { room, name: 'Bed' }, () => {
+    const [x0, x1, z0, z1] = [0.52, 2.12, 4.12, 6.2]
+    soft(b, '#5c6468', [x0, 0.04, z0], [x1, 0.36, z1], 0.04)
+    soft(b, '#5c6468', [x0 - 0.01, 0.04, z1 - 0.02], [x1 + 0.01, 1.12, z1 + 0.09], 0.04)
+    for (const s of [0, 1]) b.bar('#474e52', [x0 + 0.05 + s * 0.8, 0.5, z1 - 0.022], [x0 + 0.75 + s * 0.8, 1.08, z1 - 0.022], 0.004, 5)
+    soft(b, '#d8d2c6', [x0 + 0.04, 0.3, z0 + 0.04], [x1 - 0.04, 0.46, z1 - 0.02], 0.05)
+    const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2]
+    drape(b, 'duvet', x0 + 0.01, z0 + 0.02, x1 - 0.01, z1 - 0.06, (x, z) => {
+      const edge = Math.min(0.79 - Math.abs(x - cx), 1.0 - Math.abs(z - cz))
+      const heap = z > 4.9 ? 0.07 * Math.min(1, (z - 4.9) * 3) : 0
+      return 0.475 - (edge < 0.06 ? (0.06 - edge) * 2.4 : 0) + heap + (0.012 + heap * 0.5) * wrinkle(x, z)
+    }, 0.045)
+    for (const x of [0.62, 1.36]) soft(b, 'duvet', [x, 0.5, 5.78], [x + 0.66, 0.66, 6.14], 0.08)
+    b.at(1.72, 0.54, 5.3, 0.5, () => {
+      b.box('#1e1f22', [-0.17, 0, -0.12], [0.17, 0.014, 0.12])
+      b.geo('#101114', new THREE.BoxGeometry(0.34, 0.22, 0.008), { pos: [0, 0.11, -0.16], rot: [-0.35, 0, 0] })
+    })
+    b.solid(0.49, z0, x1 + 0.01, 6.31)
+  })
+  b.item('nightstand', { room, name: 'Bedside table' }, () => {
+    const [x0, x1, z0, z1] = [2.2, 2.96, 5.93, 6.27]
+    rack(b, x0, x1, z0, z1, [0.2, 0.6], 0.6, { mat: 'maple' })
+    b.box('#141416', [2.56, 0, z0], [2.58, 0.6, z0 + 0.02])
+    const y = 0.617
+    b.cyl('#26272a', 2.5, y, 6.15, 0.035, 0.22)
+    for (let i = 0; i < 3; i++) b.geo('#e2bf2c', new THREE.TorusGeometry(0.09, 0.017, 8, 14, 1.9), { pos: [2.34 + i * 0.012, y + 0.02 + i * 0.016, 6.08 + i * 0.02], rot: [PI / 2, 0, 0.6 + i * 0.12] })
+    for (const [c, x, z] of [['#d8862a', 2.78, 6.05], ['#e4c43a', 2.84, 6.14], ['#9fcf55', 2.68, 6.1], ['#c22a2a', 2.6, 6.04]]) soft(b, c, [x, y, z - 0.04], [x + 0.11, y + 0.03, z + 0.04], 0.014)
+    b.box('#7fbb59', [2.3, 0.217, 6.02], [2.5, 0.3, 6.14])
+    b.cyl('#3f86c9', 2.82, 0, 5.8, 0.075, 0.24)
+    b.cyl('#3f86c9', 2.82, 0.24, 5.8, 0.07, 0.08, { top: 0.02 })
+    b.cyl('#c8242c', 2.82, 0.32, 5.8, 0.022, 0.025)
+    b.geo('#2d2926', new THREE.TorusGeometry(0.085, 0.022, 10, 28), { pos: [2.2, 0.12, 5.88], rot: [0, 0.5, 0] })
+    socket(b, 2.75, 0.75, 6.306, PI, 3)
+    b.solid(x0, z0 - 0.02, 3.09, 6.31)
+  })
+  b.item('bedroom-wardrobe', { room, name: 'Bedroom wardrobe' }, () => {
+    const [x0, x1, z0, z1, h] = [2.5, 3.09, 2.32, 4.5, 2.44]
+    b.box('maple', [x0, 0, z1 - 0.02], [x1, h, z1])
+    b.box('maple', [x0, 0, z0], [x1, h, z0 + 0.02])
+    b.box('maple', [x0, h - 0.07, z0], [x1, h, z1])
+    b.box('maple', [x0, 0, z0], [x1, 0.05, z1])
+    for (const z of [z0 + 0.02, z0 + 0.76]) {
+      const x = z < 2.5 ? x0 + 0.02 : x0 + 0.05
+      b.box('frosted', [x, 0.06, z], [x + 0.012, h - 0.08, z + 0.74], { grain: false })
+      for (const e of [z, z + 0.715]) b.box('#c9cccd', [x - 0.012, 0.06, e], [x + 0.014, h - 0.07, e + 0.025])
+    }
+    // Open section: hanging clothes and drawers.
+    const zo = z0 + 1.52
+    b.box('maple', [x0 + 0.08, 0.05, zo], [x1, h - 0.07, zo + 0.016])
+    b.box('maple', [x1 - 0.012, 0.05, zo], [x1, h - 0.07, z1 - 0.02])
+    for (const y of [0.98, 1.3, 1.66, 2.02]) b.box('maple', [x0 + 0.08, y, zo + 0.016], [x1, y + 0.016, z1 - 0.02])
+    for (let i = 0; i < 3; i++) {
+      b.box('maple', [x0 + 0.1, 0.34 + i * 0.21, zo + 0.02], [x1 - 0.03, 0.54 + i * 0.21, z1 - 0.025])
+      b.box('#5b4a30', [x0 + 0.098, 0.52 + i * 0.21, zo + 0.25], [x0 + 0.1, 0.54 + i * 0.21, zo + 0.4])
+    }
+    soft(b, '#15161a', [x0 + 0.14, 1.0, zo + 0.06], [x1 - 0.06, 1.18, z1 - 0.08], 0.07)
+    b.box('#b98d58', [x0 + 0.14, 1.316, zo + 0.08], [x1 - 0.1, 1.42, z1 - 0.12])
+    soft(b, '#15161a', [x0 + 0.16, 1.68, zo + 0.1], [x1 - 0.1, 1.9, z1 - 0.16], 0.08)
+    b.solid(x0, z0, x1, z1)
+  })
+  b.item('desk', { room, name: 'Corner desk with shelves' }, () => {
+    const [X, Z] = [0.49, 1.81]
+    const corner = (wide, reach, southEnd) => (s) => {
+      s.moveTo(X, Z); s.lineTo(X + reach, Z); s.lineTo(X + reach, Z + wide * 0.8)
+      s.bezierCurveTo(X + reach - 0.25, Z + wide, X + wide + 0.2, Z + wide + 0.05, X + wide + 0.02, Z + wide + 0.35)
+      s.bezierCurveTo(X + wide, Z + southEnd - 0.1, X + wide - 0.02, Z + southEnd, X + wide - 0.15, Z + southEnd); s.lineTo(X, Z + southEnd)
+    }
+    slab(b, 'maple', 0.735, 0.028, corner(0.62, 1.3, 1.6))
+    b.box('maple', [X + 0.04, 0, Z + 1.08], [X + 0.52, 0.735, Z + 1.54])
+    b.box('#9b8456', [X + 0.52, 0.02, Z + 1.305], [X + 0.523, 0.6, Z + 1.309])
+    b.box('#9b8456', [X + 0.52, 0.6, Z + 1.09], [X + 0.523, 0.604, Z + 1.53])
+    for (const y of [0.5, 0.67]) b.bar('#b9bcbe', [X + 0.54, y, Z + 1.25], [X + 0.54, y, Z + 1.36], 0.005)
+    b.box('maple', [X + 1.24, 0, Z + 0.03], [X + 1.26, 0.735, Z + 0.48])
+    b.solid(X, Z, X + 0.62, Z + 1.6)
+    b.solid(X, Z, X + 1.3, Z + 0.5)
+
+    const curvy = (depth, reach, southEnd) => (s) => {
+      s.moveTo(X, Z); s.lineTo(X + reach, Z); s.bezierCurveTo(X + reach + 0.05, Z + depth, X + reach - 0.1, Z + depth, X + depth + 0.2, Z + depth)
+      s.bezierCurveTo(X + depth + 0.02, Z + depth, X + depth, Z + depth + 0.05, X + depth, Z + depth + 0.2)
+      s.lineTo(X + depth, Z + southEnd - 0.12); s.bezierCurveTo(X + depth, Z + southEnd, X + 0.1, Z + southEnd + 0.02, X, Z + southEnd)
+    }
+    slab(b, 'maple', 1.2, 0.022, curvy(0.25, 0.95, 1.42))
+    slab(b, 'maple', 1.5, 0.022, (s) => { s.moveTo(X, Z + 0.46); s.lineTo(X + 0.25, Z + 0.46); s.lineTo(X + 0.25, Z + 1.34); s.bezierCurveTo(X + 0.2, Z + 1.44, X + 0.1, Z + 1.44, X, Z + 1.42) })
+    slab(b, 'maple', 1.82, 0.022, curvy(0.25, 1.0, 1.48))
+    slab(b, 'maple', 2.12, 0.022, curvy(0.25, 0.7, 1.22))
+    b.box('maple', [X, 1.22, Z + 0.44], [X + 0.24, 1.82, Z + 0.46])
+    b.box('maple', [X, 1.22, Z + 0.004], [X + 0.4, 1.82, Z + 0.02])
+    for (const [x, z, y0, y1] of [[X + 0.2, Z + 1.32, 0.763, 1.82], [X + 0.2, Z + 0.72, 0.763, 1.2], [X + 0.86, Z + 0.18, 0.763, 1.82], [X + 0.2, Z + 1.1, 1.84, 2.12], [X + 0.6, Z + 0.18, 1.84, 2.12]]) {
+      b.bar('#c5c9cb', [x, y0, z], [x, y1, z], 0.012, 12)
+    }
+    b.quad('photo:books', [X + 0.18, 1.522, Z + 1.32], [0, 0, -0.84], [0, 0.285, 0], { unit: true })
+    b.box('#26262c', [X + 0.01, 1.522, Z + 0.48], [X + 0.175, 1.79, Z + 1.32])
+    b.quad('photo:books-blue', [X + 0.3, 1.842, Z + 0.17], [0.26, 0, 0], [0, 0.18, 0], { unit: true })
+    b.box('#2c5f86', [X + 0.3, 1.842, Z + 0.01], [X + 0.56, 2.02, Z + 0.165])
+    const spines = ['#15161b', '#15161b', '#1b1b22', '#5c1a20', '#5c1a20', '#20304f', '#23242c', '#d9d2c0', '#cfc8b6']
+    spines.forEach((c, i) => b.box(c, [X + 0.02, 1.842, Z + 0.95 - i * 0.045], [X + 0.18, 2.04 - (i % 3) * 0.02, Z + 0.99 - i * 0.045]))
+    b.box('#1d2027', [X + 0.01, 1.842, Z + 1.0], [X + 0.22, 2.11, Z + 1.04])
+    b.box('#17181b', [X + 0.62, 1.842, Z + 0.03], [X + 0.95, 1.87, Z + 0.2])
+    ;['#6f1f22', '#e8e4da', '#1b1c20', '#e8e4da', '#1b1c20'].forEach((c, i) => b.box(c, [X + 0.03, 1.222 + i * 0.025, Z + 0.52], [X + 0.2, 1.245 + i * 0.025, Z + 0.74]))
+    soft(b, '#202329', [X + 0.06, 1.35, Z + 0.54], [X + 0.14, 1.42, Z + 0.72], 0.034)
+    b.box('#6fb58c', [X + 0.55, 1.222, Z + 0.06], [X + 0.75, 1.31, Z + 0.18])
+  })
+  b.item('workstation', { room, name: 'Monitor and laptop' }, () => {
+    b.at(0.83, 0.763, 2.12, PI / 4, () => {
+      b.box('#0c0c0e', [-0.3, 0.1, -0.01], [0.3, 0.42, 0.02])
+      b.quad('gloss', [-0.29, 0.11, 0.021], [0.58, 0, 0], [0, 0.3, 0])
+      b.cyl('#0c0c0e', 0, 0, -0.03, 0.09, 0.012)
+      b.box('#0c0c0e', [-0.03, 0.01, -0.04], [0.03, 0.2, -0.01])
+    })
+    b.at(1.1, 0.763, 2.36, PI / 4, () => {
+      b.box('#131315', [-0.42, 0, -0.12], [0.42, 0.004, 0.18])
+      b.box('#5d6064', [-0.15, 0.004, -0.09], [0.15, 0.016, 0.12])
+      b.box('#17181a', [-0.13, 0.016, -0.08], [0.13, 0.017, 0.03])
+      b.geo('#1b1c1e', new THREE.BoxGeometry(0.3, 0.2, 0.006), { pos: [0, 0.113, -0.12], rot: [-0.28, 0, 0] })
+      b.geo('glow:screen', new THREE.PlaneGeometry(0.285, 0.185), { pos: [0, 0.114, -0.115], rot: [-0.28, 0, 0] })
+      soft(b, '#232427', [0.27, 0.004, 0.0], [0.33, 0.035, 0.1], 0.016)
+    })
+    b.bar('#b9bcbe', [0.72, 0.763, 3.2], [0.72, 1.04, 3.2], 0.007)
+    b.cyl('#b9bcbe', 0.72, 0.763, 3.2, 0.06, 0.008)
+    b.geo('#161618', new THREE.TorusGeometry(0.075, 0.012, 8, 24, PI), { pos: [0.72, 1.0, 3.2], rot: [0, PI / 2, 0] })
+    for (const z of [3.125, 3.275]) b.cyl('#161618', 0.72, 0.965, z, 0.038, 0.035, { rot: [PI / 2, 0, 0] })
+  })
+  b.item('office-chair', { room, name: 'Office chair' }, () => {
+    b.at(1.95, 0, 3.05, -1.2, () => {
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * PI * 2
+        b.bar('#a5a8ab', [0, 0.14, 0], [0.31 * Math.cos(a), 0.08, 0.31 * Math.sin(a)], 0.022)
+        b.geo('#18181a', new THREE.SphereGeometry(0.032, 12, 8), { pos: [0.31 * Math.cos(a), 0.033, 0.31 * Math.sin(a)] })
+      }
+      b.cyl('#18181a', 0, 0.12, 0, 0.03, 0.3)
+      soft(b, '#5c5b5d', [-0.27, 0.42, -0.25], [0.27, 0.54, 0.27], 0.06)
+      b.geo('#5c5b5d', new RoundedBoxGeometry(0.5, 0.64, 0.14, 4, 0.065), { pos: [0, 0.86, -0.3], rot: [-0.16, 0, 0] })
+      b.geo('#5c5b5d', new RoundedBoxGeometry(0.4, 0.2, 0.13, 4, 0.06), { pos: [0, 1.12, -0.31], rot: [-0.16, 0, 0] })
+      for (const s of [-1, 1]) {
+        soft(b, '#6b6a6c', [s * 0.3 - 0.035, 0.68, -0.2], [s * 0.3 + 0.035, 0.73, 0.18], 0.022)
+        b.bar('#6b6a6c', [s * 0.3, 0.7, 0.14], [s * 0.26, 0.48, 0.12], 0.018)
+      }
+      drape(b, '#131416', -0.28, -0.12, 0.3, 0.3, (x, z) => 0.6 + 0.05 * wrinkle(x, z) - (Math.abs(x) > 0.24 || z > 0.26 ? 0.12 : 0), 0.04)
+      b.solid(-0.26, -0.26, 0.26, 0.26)
+    })
+  })
+  b.item('poster', { room, name: 'Poster' }, () => {
+    b.quad('photo:poster', [0.498, 1.32, 4.12], [0, 0, -0.46], [0, 0.68, 0], { unit: true })
+  })
+  b.item('bedroom-radiator', { room, name: 'Radiator' }, () => radiator(b, 0.52, 0.62, 3.46, 3.82))
+}
+
+function balcony(b) {
+  const room = 'balcony'
+  b.item('balcony-rack', { room, name: 'Storage rack' }, () => {
+    rack(b, 0.32, 0.74, 0.22, 1.16, [0.12, 0.42, 0.72, 1.2, 1.55], 1.57, { post: 0.035 })
+    b.box('#1e1f21', [0.42, 0.736, 0.5], [0.66, 0.86, 0.9])
+    b.box('#dc4a1f', [0.4, 0.86, 0.48], [0.68, 0.94, 0.92])
+    b.box('#1e1f21', [0.44, 1.216, 0.55], [0.62, 1.29, 0.85])
+    b.solid(0.3, 0.2, 0.76, 1.18)
+  })
+}
+
+export { soft, rack, radiator, drape, wrinkle, games }
+
+export function buildFurniture(b) {
+  kitchen(b)
+  toilet(b)
+  bath(b)
+  hall(b)
+  living(b)
+  bedroom(b)
+  balcony(b)
+}

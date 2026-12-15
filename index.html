@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#14110f" />
+    <meta name="robots" content="noindex" />
+    <title>Apartment Tour</title>
+  </head>
+  <body>
+    <canvas id="view" aria-label="3D apartment"></canvas>
+    <div id="loading">Opening the door</div>
+    <header id="bar">
+      <button id="plan-toggle" type="button">Rooms</button>
+      <button id="top-toggle" type="button">Top view</button>
+      <button id="story-toggle" type="button">Timeline</button>
+    </header>
+    <p id="room" aria-live="polite"></p>
+    <nav id="rooms" hidden></nav>
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <p id="hint"></p>
+    <div id="pins" aria-hidden="true"></div>
+    <section id="story" aria-label="Renovation timeline" hidden>
+      <div id="story-text">
+        <strong id="story-date"></strong>
+        <div>
+          <h2 id="story-title"></h2>
+          <p id="story-note"></p>
+        </div>
+      </div>
+      <div id="story-controls">
+        <button id="story-play" type="button">Play</button>
+        <div id="story-track">
+          <div id="story-ticks"></div>
+          <input id="story-range" type="range" min="0" step="1" aria-label="Renovation stage" />
+        </div>
+        <a id="story-reel" target="_blank" rel="noopener">Reel</a>
+      </div>
+    </section>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

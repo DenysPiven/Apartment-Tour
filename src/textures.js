@@ -1,0 +1,346 @@
+import * as THREE from 'three'
+
+// Procedural textures. Each entry: metres covered by one tile, and a painter for a square canvas.
+let seed = 11
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+const pick = (list) => list[Math.floor(rnd() * list.length)]
+
+function speckle(c, s, count, colors, size, alpha) {
+  c.globalAlpha = alpha
+  for (let i = 0; i < count; i++) {
+    c.fillStyle = pick(colors)
+    c.fillRect(rnd() * s, rnd() * s, size * (0.4 + rnd()), size * (0.4 + rnd()))
+  }
+  c.globalAlpha = 1
+}
+
+// Wood grain inside a rectangle, running along its x axis.
+function grain(c, x, y, w, h, base, dark, strength = 0.25) {
+  c.save()
+  c.beginPath(); c.rect(x, y, w, h); c.clip()
+  c.fillStyle = base; c.fillRect(x, y, w, h)
+  for (let i = 0; i < h / 1.6; i++) {
+    const yy = y + rnd() * h
+    c.globalAlpha = strength * rnd()
+    c.strokeStyle = dark
+    c.lineWidth = 0.5 + rnd() * 1.6
+    c.beginPath(); c.moveTo(x, yy)
+    c.bezierCurveTo(x + w * 0.3, yy + (rnd() - 0.5) * 7, x + w * 0.6, yy + (rnd() - 0.5) * 7, x + w, yy + (rnd() - 0.5) * 4)
+    c.stroke()
+  }
+  c.restore()
+}
+
+// Wood that tiles in both directions: lines are periodic in x and wrapped in y.
+function board(base, dark, strength, waves = 5) {
+  return (c, s) => {
+    c.fillStyle = base; c.fillRect(0, 0, s, s)
+    c.strokeStyle = dark
+    for (let i = 0; i < 260; i++) {
+      const y = rnd() * s
+      const phase = rnd() * 6.28
+      const amp = rnd() * waves
+      c.globalAlpha = strength * rnd()
+      c.lineWidth = 0.6 + rnd() * 2.2
+      for (const shift of [-s, 0, s]) {
+        c.beginPath()
+        for (let x = 0; x <= s; x += 16) c.lineTo(x, y + shift + amp * Math.sin((x / s) * 6.283 + phase))
+        c.stroke()
+      }
+    }
+    c.globalAlpha = 1
+  }
+}
+
+function tilePainter(lower) {
+  return (c, s, x, y, w, h) => {
+    const palette = lower ? ['#237466', '#2b8071', '#1f6a5e', '#318a79'] : ['#dbe6dc', '#e2ebe1', '#d3e1d6']
+    c.fillStyle = pick(palette); c.fillRect(x, y, w, h)
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
+    for (let i = 0; i < 9; i++) {
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+      g.addColorStop(0, lower ? 'rgba(90,178,158,.22)' : 'rgba(150,196,170,.28)')
+      g.addColorStop(1, lower ? 'rgba(90,178,158,0)' : 'rgba(150,190,168,0)')
+      c.save()
+      c.translate(x + rnd() * w, y + rnd() * h); c.rotate(rnd() * 3); c.scale(50 + rnd() * 90, 30 + rnd() * 50)
+      c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore()
+    }
+    c.restore()
+  }
+}
+
+function paper(base, ink, motif) {
+  return (c, s) => {
+    c.fillStyle = base; c.fillRect(0, 0, s, s)
+    speckle(c, s, 1500, ['#ffffff', ink], 2, 0.12)
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) motif(c, (i + 0.5) * (s / 2), (j + 0.5) * (s / 2) + (i ? s / 8 : 0), s / 8, ink)
+  }
+}
+
+function sprig(c, x, y, r, ink) {
+  c.strokeStyle = c.fillStyle = ink
+  c.globalAlpha = 0.45
+  c.lineWidth = 2
+  c.beginPath(); c.moveTo(x, y + r); c.quadraticCurveTo(x + r * 0.4, y, x, y - r); c.stroke()
+  for (let k = -3; k < 4; k++) { c.beginPath(); c.ellipse(x + (k % 2 ? 1 : -1) * r * 0.35, y + k * r * 0.28, r * 0.3, r * 0.1, k % 2 ? -0.6 : 0.6, 0, 7); c.fill() }
+  c.globalAlpha = 1
+}
+
+// Rough stripped wall: layered blotches of old paint, plaster and filler.
+function stripped(base, patches) {
+  return (c, s) => {
+    c.fillStyle = base; c.fillRect(0, 0, s, s)
+    for (let i = 0; i < 70; i++) {
+      const [x, y, r] = [rnd() * s, rnd() * s, 12 + rnd() * 70]
+      c.globalAlpha = 0.1 + rnd() * 0.22; c.fillStyle = pick(patches)
+      for (const dx of [-s, 0, s]) for (const dy of [-s, 0, s]) {
+        c.beginPath()
+        for (let k = 0; k < 11; k++) { const q = r * (0.65 + 0.35 * Math.sin(k * 7.3 + i * 3)); c.lineTo(x + dx + q * Math.cos(k * 0.571), y + dy + q * 1.4 * Math.sin(k * 0.571)) }
+        c.fill()
+      }
+    }
+    c.globalAlpha = 1
+    speckle(c, s, 4000, ['#ffffff', '#8c7c68'], 3, 0.2)
+  }
+}
+
+function herringbone(colors) {
+  return (c, s) => {
+    // Planks of 6:1 laid as a tiling zigzag; 12 plank widths per tile keep the edges seamless.
+    const u = s / 12
+    for (let d = -24; d < 24; d++) for (let k = -4; k < 5; k++) {
+      seed = ((((d % 12) + 12) % 12) * 31 + 5) * 97 + 1
+      rnd(); rnd()
+      const [a, b] = [pick(colors), pick(colors)]
+      const [x, y] = [(d + k * 12) * u, d * u]
+      grain(c, x, y, 6 * u, u, a, '#5e3416', 0.3)
+      c.strokeStyle = 'rgba(50,24,8,.55)'; c.lineWidth = 1.3; c.strokeRect(x, y, 6 * u, u)
+      c.save(); c.translate(x, y + 7 * u); c.rotate(-Math.PI / 2)
+      grain(c, 0, 0, 6 * u, u, b, '#5e3416', 0.3)
+      c.strokeRect(0, 0, 6 * u, u); c.restore()
+    }
+  }
+}
+
+function blockParquet(border, colors) {
+  return (c, s) => {
+    const t = s / 2
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      c.save(); c.translate(i * t + t / 2, j * t + t / 2)
+      if ((i + j) % 2) c.rotate(Math.PI / 2)
+      grain(c, -t / 2, -t / 2, t, t * 0.08, border, '#6d3c1b')
+      for (let r = 0; r < 8; r++) grain(c, -t / 2, -t / 2 + t * (0.08 + r * 0.115), t, t * 0.112, pick(colors), '#5a2c12', 0.3)
+      c.restore()
+    }
+  }
+}
+
+const PAINTERS = {
+  paperOld: { size: 1.06, px: 512, paint: paper('#e2dccd', '#c3b79b', sprig) },
+  paperBeige: { size: 0.9, px: 512, paint(c, s) {
+    c.fillStyle = '#e0cdb0'; c.fillRect(0, 0, s, s)
+    for (let i = 0; i < 10; i++) {
+      c.strokeStyle = i % 2 ? 'rgba(200,170,125,.5)' : 'rgba(246,235,214,.7)'; c.lineWidth = 12
+      c.beginPath(); for (let y = 0; y <= s; y += 8) c.lineTo((i + 0.5) * (s / 10) + 9 * Math.sin((y / s) * 12.566 + i), y); c.stroke()
+    }
+  } },
+  paperGreen: { size: 1.06, px: 512, paint: paper('#d8d8b4', '#9fa874', sprig) },
+  paperFlower: { size: 1.06, px: 1024, paint(c, s) {
+    c.fillStyle = '#e6dcc0'; c.fillRect(0, 0, s, s)
+    c.lineWidth = 2.5
+    for (let i = 0; i < 26; i++) { c.strokeStyle = pick(['rgba(190,168,120,.7)', 'rgba(160,140,105,.45)']); const w = 50 + rnd() * 110; c.strokeRect(rnd() * (s - w), rnd() * (s - w), w, w * (0.7 + rnd() * 0.5)) }
+    for (const [x, y] of [[0.2, 0.22], [0.7, 0.35], [0.35, 0.68], [0.82, 0.82]]) {
+      const [cx, cy, r] = [x * s, y * s, s * 0.055]
+      c.strokeStyle = '#6c5b3d'; c.lineWidth = 4
+      c.beginPath(); c.moveTo(cx, cy); c.quadraticCurveTo(cx + r, cy + r * 1.8, cx - r * 0.5, cy + r * 3); c.stroke()
+      c.fillStyle = '#74683f'
+      for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(cx + (k % 2 ? 1 : -1) * r * 0.8, cy + r * (1 + k * 0.4), r * 0.55, r * 0.22, k % 2 ? -0.7 : 0.7, 0, 7); c.fill() }
+      for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#7fa6c4' : '#97bad2'; c.beginPath(); c.ellipse(cx + r * 0.62 * Math.cos(k * 1.047), cy + r * 0.62 * Math.sin(k * 1.047), r * 0.62, r * 0.42, k * 1.047, 0, 7); c.fill() }
+      c.fillStyle = '#44556b'; c.beginPath(); c.arc(cx, cy, r * 0.24, 0, 7); c.fill()
+    }
+  } },
+  bare: { size: 1.7, px: 1024, paint: stripped('#c9b8a2', ['#d8cbb8', '#c99f7c', '#b5a692', '#e4ddd0', '#a99883']) },
+  bareGreen: { size: 1.7, px: 1024, paint: stripped('#cdd0a8', ['#b9cfa6', '#dedbb9', '#a58c72', '#e2e0d2', '#c9c98f']) },
+  putty: { size: 2, px: 512, paint(c, s) {
+    c.fillStyle = '#efede8'; c.fillRect(0, 0, s, s)
+    for (let i = 0; i < 60; i++) { c.globalAlpha = 0.12; c.strokeStyle = pick(['#ffffff', '#c9c5bb']); c.lineWidth = 3 + rnd() * 16; const [x, y] = [rnd() * s, rnd() * s]; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40 + rnd() * 80, y + (rnd() - 0.5) * 30); c.stroke() }
+    c.globalAlpha = 1
+  } },
+  lino: { size: 1, px: 512, paint(c, s) { c.fillStyle = '#b29a6c'; c.fillRect(0, 0, s, s); speckle(c, s, 2600, ['#c8b384', '#94794c', '#a98d5c', '#d2c096'], 22, 0.3) } },
+  linoTile: { size: 0.66, px: 512, paint(c, s) {
+    const t = s / 2
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      c.save(); c.translate((i + 0.5) * t, (j + 0.5) * t)
+      c.fillStyle = '#8e5731'; c.fillRect(-t / 2, -t / 2, t, t)
+      c.strokeStyle = '#5b3119'; c.lineWidth = 6; c.strokeRect(-t / 2 + 4, -t / 2 + 4, t - 8, t - 8)
+      c.lineWidth = 4; c.strokeStyle = '#c08a55'; c.strokeRect(-t * 0.36, -t * 0.36, t * 0.72, t * 0.72)
+      c.rotate(Math.PI / 4); c.strokeRect(-t * 0.22, -t * 0.22, t * 0.44, t * 0.44); c.fillStyle = '#b57a45'
+      for (let k = 0; k < 4; k++) { c.rotate(Math.PI / 2); c.beginPath(); c.ellipse(t * 0.1, 0, t * 0.1, t * 0.045, 0, 0, 7); c.fill() }
+      c.restore()
+    }
+  } },
+  stoneLino: { size: 1.2, px: 1024, paint(c, s) {
+    c.fillStyle = '#8a7660'; c.fillRect(0, 0, s, s)
+    for (let r = 0; r < 6; r++) for (let i = -1; i < 5; i++) {
+      const [w, h] = [s / 5, s / 6]
+      c.fillStyle = pick(['#c4ad8b', '#b8a07d', '#cdb898', '#ab9270']); c.fillRect(i * w + (r % 2 ? w / 2 : 0) + 4, r * h + 4, w - 8, h - 8)
+    }
+    speckle(c, s, 2600, ['#d8c7aa', '#8a6d48', '#e2d5bd'], 12, 0.25)
+  } },
+  screed: { size: 2, px: 1024, paint: stripped('#969490', ['#a3a19c', '#858380', '#8f8c87', '#aaa8a2']) },
+  boardsRed: { size: 1, px: 512, paint(c, s) {
+    for (let i = 0; i < 9; i++) grain(c, 0, (i * s) / 9, s, s / 9 - 3, pick(['#7a2a22', '#6f251e', '#832f26']), '#3d100c', 0.3)
+  } },
+  balconyOld: { size: 2.5, px: 1024, paint(c, s) {
+    c.fillStyle = '#e4e4dd'; c.fillRect(0, 0, s, s)
+    c.strokeStyle = 'rgba(150,150,140,.5)'; c.lineWidth = 2
+    for (let r = 0; r < 34; r++) { const y = (r * s) / 34; c.beginPath(); c.moveTo(0, y); c.lineTo(s, y); c.stroke(); for (let i = 0; i < 10; i++) { const x = (i + (r % 2) / 2) * (s / 10); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + s / 34); c.stroke() } }
+    c.fillStyle = 'rgba(86,146,160,.92)'; c.fillRect(0, s * 0.6, s, s * 0.4)
+  } },
+  herringboneOld: { size: 0.78, px: 1024, paint: herringbone(['#7c4426', '#88492a', '#743d22', '#915232', '#663219']), rotate: Math.PI / 4 },
+  parquetOld: { size: 1.0, px: 1024, paint: blockParquet('#7a5033', ['#74472d', '#805033', '#6a4029', '#8a5a3a']) },
+  redwood: { size: 1.2, px: 512, paint: board('#7a351e', '#3a140a', 0.45, 12) },
+  oldDoor: { size: 1.2, px: 512, paint: board('#b3632f', '#7d3d17', 0.28, 8) },
+  plaster: { size: 0.8, px: 512, paint(c, s) {
+    c.fillStyle = '#e2ddc9'; c.fillRect(0, 0, s, s)
+    for (let i = 0; i < 2600; i++) {
+      const [x, y, l, a] = [rnd() * s, rnd() * s, 4 + rnd() * 12, (rnd() - 0.5) * 1.1]
+      c.globalAlpha = 0.16 * rnd(); c.strokeStyle = rnd() > 0.5 ? '#fffdf2' : '#bdb69f'; c.lineWidth = 1 + rnd() * 2
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); c.stroke()
+    }
+    c.globalAlpha = 1
+  } },
+  ceiling: { size: 2, px: 64, paint(c, s) { c.fillStyle = '#f2f1ee'; c.fillRect(0, 0, s, s) } },
+  herringbone: { size: 0.78, px: 1024, paint: herringbone(['#b87a42', '#c08448', '#ad6f3a', '#c98f52', '#a56632', '#bb7e45', '#8e512a']), rotate: Math.PI / 4 },
+  parquetBlock: { size: 1.0, px: 1024, paint: blockParquet('#c38a50', ['#a9602f', '#b87140', '#96502a', '#c08049', '#a5582c', '#8a4725']) },
+  plank: { size: 1.2, px: 1024, paint(c, s) {
+    const rows = 6
+    const h = s / rows
+    const colors = ['#4a372e', '#42312a', '#503c32', '#3d2d27', '#473530']
+    for (let r = 0; r < rows; r++) {
+      const shift = (r % 3) * (s / 3)
+      const color = pick(colors)
+      for (const x of [shift - s, shift]) grain(c, x, r * h, s, h, color, '#1f1512', 0.4)
+      c.strokeStyle = '#85776b'; c.lineWidth = 2.4
+      c.beginPath(); c.moveTo(0, r * h + 1); c.lineTo(s, r * h + 1); c.moveTo(shift + 1, r * h); c.lineTo(shift + 1, (r + 1) * h); c.stroke()
+    }
+  } },
+  // One texture spans floor to ceiling: dark tiles, a patterned border, pale tiles.
+  tile: { size: 2.5, px: 2048, paint(c, s) {
+    const m = s / 2.5
+    const [w, h] = [s / 10, 0.2 * m]
+    const low = tilePainter(true)
+    const high = tilePainter(false)
+    const Y = (y) => s - y * m
+    for (let i = 0; i < 10; i++) {
+      for (let r = 0; r < 5; r++) low(c, s, i * w, Y((r + 1) * 0.2), w, h)
+      c.fillStyle = '#dfe8dd'; c.fillRect(i * w, Y(1.07), w, 0.07 * m)
+      c.fillStyle = '#2b7a69'
+      for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(i * w + (k + 0.5) * (w / 5), Y(1.035 + 0.012 * (k % 2 ? 1 : -1)), w / 12, 0.014 * m, k, 0, 7); c.fill() }
+      for (let r = 0; r < 8; r++) high(c, s, i * w, Y(1.07 + (r + 1) * 0.2), w, h)
+    }
+    c.strokeStyle = '#9cc7cc'; c.lineWidth = 2.5
+    for (let i = 0; i <= 10; i++) { c.beginPath(); c.moveTo(i * w, 0); c.lineTo(i * w, s); c.stroke() }
+    for (const y of [0, 0.2, 0.4, 0.6, 0.8, 1, 1.07, 1.27, 1.47, 1.67, 1.87, 2.07, 2.27, 2.47]) { c.beginPath(); c.moveTo(0, Y(y)); c.lineTo(s, Y(y)); c.stroke() }
+  } },
+  tileFloor: { size: 0.9, px: 512, paint(c, s) {
+    const t = s / 3
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tilePainter(true)(c, s, i * t, j * t, t, t)
+    c.strokeStyle = '#8fc0bd'; c.lineWidth = 2
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(i * t, 0); c.lineTo(i * t, s); c.moveTo(0, i * t); c.lineTo(s, i * t); c.stroke() }
+  } },
+  mosaic: { size: 0.6, px: 512, paint(c, s) {
+    const t = s / 24
+    c.fillStyle = '#b5cfd3'; c.fillRect(0, 0, s, s)
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) { c.fillStyle = pick(['#4f929f', '#69a8b3', '#3f7f8d', '#7db6be', '#5a9ca8']); c.fillRect(i * t + 1, j * t + 1, t - 2, t - 2) }
+  } },
+  brick: { size: 0.9, px: 1024, paint(c, s) {
+    c.fillStyle = '#d3d2cd'; c.fillRect(0, 0, s, s)
+    const [rows, cols] = [12, 4]
+    const [w, h] = [s / cols, s / rows]
+    for (let r = 0; r < rows; r++) for (let i = -1; i < cols; i++) {
+      const x = i * w + (r % 2 ? w / 2 : 0)
+      const wob = () => (rnd() - 0.5) * 5
+      c.fillStyle = pick(['#f2f1ed', '#ecebe6', '#f6f5f2', '#e6e5df'])
+      c.shadowColor = 'rgba(60,60,55,.55)'; c.shadowBlur = 5; c.shadowOffsetY = 3
+      c.beginPath(); c.moveTo(x + 4 + wob(), r * h + 5 + wob()); c.lineTo(x + w - 4 + wob(), r * h + 5 + wob()); c.lineTo(x + w - 4 + wob(), (r + 1) * h - 5 + wob()); c.lineTo(x + 4 + wob(), (r + 1) * h - 5 + wob()); c.fill()
+    }
+    c.shadowColor = 'transparent'
+    speckle(c, s, 2200, ['#fff', '#cfcec8'], 6, 0.25)
+  } },
+  marble: { size: 3.0, px: 1024, paint(c, s) {
+    c.fillStyle = '#4d362b'; c.fillRect(0, 0, s, s)
+    speckle(c, s, 5000, ['#5d4436', '#3f2b22', '#6a4e3e'], 3, 0.25)
+    for (let i = 0; i < 16; i++) {
+      let [x, y] = [rnd() * s, rnd() * s]
+      c.globalAlpha = 0.2 + rnd() * 0.45; c.strokeStyle = '#b99a80'; c.lineWidth = 0.7 + rnd() * 2
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 12; k++) { x += 10 + rnd() * 34; y += (rnd() - 0.35) * 26; c.lineTo(x, y) }
+      c.stroke()
+    }
+    c.globalAlpha = 1
+    c.fillStyle = '#2c1e18'
+    for (let i = 0; i < 5; i++) c.fillRect((i * s) / 5, 0, 2, s)
+  } },
+  wenge: { size: 1.2, px: 512, paint: board('#321c15', '#140906', 0.5) },
+  oak: { size: 1.2, px: 512, paint: board('#c99650', '#8f5f28', 0.3) },
+  alder: { size: 1.2, px: 512, paint: board('#cf9445', '#a8702a', 0.22, 14) },
+  maple: { size: 1.2, px: 512, paint: board('#e6cb9c', '#c8a56d', 0.25) },
+  cloth: { size: 0.16, px: 256, paint(c, s) {
+    c.fillStyle = '#c2d3e4'; c.fillRect(0, 0, s, s)
+    c.fillStyle = 'rgba(96,136,180,.45)'
+    for (let i = 0; i < 8; i++) { c.fillRect((i * s) / 8, 0, s / 16, s); c.fillRect(0, (i * s) / 8, s, s / 16) }
+  } },
+  sofa: { size: 0.3, px: 256, paint(c, s) { c.fillStyle = '#8f8376'; c.fillRect(0, 0, s, s); speckle(c, s, 7000, ['#a39788', '#756a5e'], 3, 0.35) } },
+  armchair: { size: 0.3, px: 256, paint(c, s) { c.fillStyle = '#8a8783'; c.fillRect(0, 0, s, s); speckle(c, s, 7000, ['#9d9a95', '#716f6b'], 3, 0.35) } },
+  duvet: { size: 0.4, px: 128, paint(c, s) { c.fillStyle = '#1d1e22'; c.fillRect(0, 0, s, s) } },
+  laundry: { size: 0.4, px: 128, paint(c, s) { c.fillStyle = '#1b2c4d'; c.fillRect(0, 0, s, s) } },
+  steel: { size: 0.5, px: 256, paint(c, s) {
+    c.fillStyle = '#777a7d'; c.fillRect(0, 0, s, s)
+    for (let i = 0; i < s; i++) { c.globalAlpha = rnd() * 0.035; c.fillStyle = rnd() > 0.5 ? '#fff' : '#333'; c.fillRect(0, i, s, 1) }
+    c.globalAlpha = 1
+  } },
+  frosted: { size: 1.5, px: 1024, paint(c, s) {
+    c.fillStyle = '#d5dfd8'; c.fillRect(0, 0, s, s)
+    for (let v = 0; v < 5; v++) {
+      const x0 = (v + 0.5) * (s / 5)
+      c.strokeStyle = 'rgba(110,178,88,.75)'; c.lineWidth = 7
+      c.beginPath()
+      for (let y = 0; y <= s; y += 8) c.lineTo(x0 + 46 * Math.sin((y / s) * 12.566 + v), y)
+      c.stroke()
+      for (let k = 0; k < 14; k++) {
+        const y = (k / 14) * s
+        const side = k % 2 ? 1 : -1
+        c.fillStyle = k % 3 ? 'rgba(120,190,92,.6)' : 'rgba(96,160,84,.5)'
+        c.beginPath(); c.ellipse(x0 + 46 * Math.sin((y / s) * 12.566 + v) + side * 26, y, 26, 11, side * 0.7, 0, 7); c.fill()
+      }
+    }
+  } },
+}
+
+const cache = new Map()
+const loader = new THREE.TextureLoader()
+
+export function texture(name, anisotropy) {
+  if (cache.has(name)) return cache.get(name)
+  let map = null
+  if (name.includes(':')) {
+    map = loader.load(`${import.meta.env.BASE_URL}photos/${name.split(':')[1]}.jpg`)
+  } else if (PAINTERS[name]) {
+    const { size, px, paint, rotate = 0 } = PAINTERS[name]
+    seed = 11 + name.length * 131
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = px
+    paint(canvas.getContext('2d'), px)
+    map = new THREE.CanvasTexture(canvas)
+    map.wrapS = map.wrapT = THREE.RepeatWrapping
+    map.repeat.set(1 / size, 1 / size)
+    map.rotation = rotate
+  }
+  if (map) {
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = anisotropy
+  }
+  cache.set(name, map)
+  return map
+}
