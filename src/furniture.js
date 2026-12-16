@@ -687,7 +687,6 @@ function bedroom(b) {
       return 0.48 - (edge < 0.05 ? (0.05 - edge) * 3 : 0) + fold + 0.004 * wrinkle(x, z)
     }, 0.045)
     for (const x of [0.6, 1.36]) soft(b, '#2a2c31', [x, 0.48, 5.74], [x + 0.68, 0.64, 6.14], 0.08)
-    soft(b, '#8b7b66', [x0 + 0.02, 0.49, z0 + 0.12], [x1 - 0.02, 0.515, z0 + 0.5], 0.012)
     b.solid(0.49, z0, x1 + 0.01, 6.31)
   })
   b.item('nightstand', { room, name: 'Bedside tables' }, () => {
