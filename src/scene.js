@@ -213,9 +213,8 @@ function buildShell(b) {
     for (const y of [0, 0.92, 2.22]) b.box('#f1f2f2', [0.49, y, 0.3], [2.9, y + 0.07, 0.355])
     b.box('#f1f2f2', [0.49, 2.4, 0.3], [2.9, 2.5, 0.355])
     for (const [y0, y1] of [[0.07, 0.92], [2.29, 2.4]]) b.box('glass', [0.49, y0, 0.32], [2.9, y1, 0.324], { skip: 'ewtbn' })
-    for (const i of [0, 3]) b.box('glass', [POSTS[i], 0.99, 0.32], [POSTS[i + 1], 2.22, 0.324], { skip: 'ewtbn' })
   })
-  // The two middle sashes open inwards.
+  // Four sashes in two pairs; each pair opens inwards from the post between them.
   const sash = (handleAt) => {
     const [w, y0, y1, f] = [0.5, 0.985, 2.225, 0.055]
     for (const [a, c] of [[[0, y0], [f, y1]], [[w - f, y0], [w, y1]], [[f, y0], [w - f, y0 + f]], [[f, y1 - f], [w - f, y1]]]) b.box('#f7f8f8', [...a, -0.035], [...c, 0.015])
@@ -225,8 +224,10 @@ function buildShell(b) {
     b.box('#ffffff', [handleAt - 0.008, 1.535, 0.03], [handleAt + 0.008, 1.555, 0.036])
   }
   const windows = { room: 'balcony', name: 'Full-height windows', quiet: true }
-  b.item('balcony-window-left', { ...windows, door: 'balconyWindowLeft' }, () => b.at(1.145, 0, 0.37, 0, () => sash(0.472)))
-  b.item('balcony-window-right', { ...windows, door: 'balconyWindowRight' }, () => b.at(1.735, 0, 0.37, 0, () => sash(0.028)))
+  for (const [i, x] of [0.555, 1.145, 1.735, 2.325].entries()) {
+    const left = i % 2 === 0
+    b.item(`balcony-window-${i + 1}`, { ...windows, door: `balconyWindow${i + 1}` }, () => b.at(x, 0, 0.37, 0, () => sash(left ? 0.472 : 0.028)))
+  }
 
   // The view from the north windows at night; hidden in the top view like the lamps.
   b.item('night-city', { lamp: true, quiet: true, shell: true }, () => b.quad('glow:city', [-40, -44, -45], [90, 0, 0], [0, 90, 0], { unit: true, step: 100 }))
@@ -284,4 +285,4 @@ export const ALBEDO = {
   armchair: '#85827e', steel: '#6f7275', frosted: '#cfdcd2', glass: '#ffffff', paperOld: '#dcd6c6', paperBeige: '#dcc9ac', paperGreen: '#d3d2ab', paperFlower: '#dccfae', bare: '#bfae9a', bareGreen: '#c5c9a6', putty: '#e9e7e2',
   herringboneOld: '#7d4426', parquetOld: '#6f452c', lino: '#a58a5f', linoTile: '#7f4d2c', stoneLino: '#b39c7c', screed: '#8b8985', boardsRed: '#6a231d', balconyOld: '#a9c2c4', redwood: '#6b2e1a', oldDoor: '#a85b2c', mirrorBack: '#8a8d8c', lamp: '#ffffff', lampBody: '#8d8d8c',
 }
-export const NO_OCCLUDE = new Set(['glass', 'lamp', 'lampBody', 'curtainPrint', 'glow:paper'])
+export const NO_OCCLUDE = new Set(['glass', 'lamp', 'lampBody', 'curtainPrint', 'glow:bulbs'])

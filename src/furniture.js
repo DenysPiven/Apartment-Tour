@@ -560,6 +560,33 @@ function living(b) {
     b.quad('gloss', [7.198, 0.61, 1.75], [0, 0, 1.22], [0, 0.69, 0])
     b.box('#0a0a0b', [7.16, 0.52, 2.2], [7.3, 0.6, 2.52])
   })
+  b.item('tv-fireplace', { room, name: 'Fireplace on the TV' }, () => {
+    b.quad('glow:fireplace', [7.197, 0.61, 1.75], [0, 0, 1.22], [0, 0.69, 0], { unit: true })
+  })
+  b.item('xmas-tree', { room, name: 'New Year tree' }, () => {
+    // Small tree in a red pot in the corner left of the TV stand, with a warm garland and a star.
+    const [x, z] = [6.8, 1.62]
+    b.cyl('#9c2c25', x, 0, z, 0.08, 0.13, { top: 0.1, sides: 20 })
+    b.cyl('#5a3b22', x, 0.13, z, 0.02, 0.08, { sides: 8 })
+    const tiers = [[0.17, 0.28, 0.18], [0.14, 0.25, 0.33], [0.1, 0.22, 0.47], [0.065, 0.18, 0.6]]
+    for (const [r, h, y] of tiers) b.geo('#1f4a2c', new THREE.CylinderGeometry(0.004, r, h, 14, 2), { pos: [x, y + h / 2, z] })
+    const radius = (y) => { const t = tiers.filter(([, h, y0]) => y >= y0 && y <= y0 + h).at(-1) ?? tiers[0]; return t[0] * (1 - (y - t[2]) / t[1]) }
+    for (let i = 0; i < 34; i++) {
+      const t = i / 34
+      const y = 0.2 + t * 0.52
+      const a = t * PI * 10
+      const r = radius(y) + 0.008
+      b.geo('glow:bulbs', new THREE.SphereGeometry(0.011, 8, 6), { pos: [x + Math.cos(a) * r, y, z + Math.sin(a) * r] })
+    }
+    for (const [i, color] of ['#c8302c', '#d9b13a', '#2f5fb5', '#c8302c', '#d9b13a', '#e6e6e6'].entries()) {
+      const a = i * 2.3 + 0.5
+      const y = 0.26 + i * 0.07
+      const r = radius(y) + 0.01
+      b.geo(color, new THREE.SphereGeometry(0.022, 12, 8), { pos: [x + Math.cos(a) * r, y - 0.02, z + Math.sin(a) * r] })
+    }
+    b.geo('glow:bulbs', new THREE.OctahedronGeometry(0.035), { pos: [x, 0.8, z], scale: [0.4, 1, 1] })
+    b.solid(x - 0.18, z - 0.18, x + 0.17, z + 0.18)
+  })
   b.item('wall-art', { room, name: 'Map and posters' }, () => {
     b.quad('photo:map', [7.392, 1.42, 1.7], [0, 0, 1.24], [0, 0.8, 0], { unit: true })
     // Two finished puzzles on both sides of the map.
@@ -671,11 +698,19 @@ function bedroom(b) {
     b.solid(2.42, 5.93, 3.09, 6.31)
   })
   b.item('floor-lamp', { room, name: 'Floor lamp' }, () => {
-    // Square paper column on the floor right next to the head of the bed.
-    b.box('#1b1b1d', [2.16, 0, 6.0], [2.38, 0.03, 6.22])
-    b.box('glow:paper', [2.18, 0.03, 6.02], [2.36, 0.62, 6.2])
-    b.box('#1b1b1d', [2.17, 0.62, 6.01], [2.37, 0.64, 6.21])
-    b.solid(2.14, 5.98, 2.4, 6.24)
+    // Small dark uplighter on the floor by the head of the bed: a domed oval base,
+    // a short curved arm and a cone head that throws light up at the wall.
+    const body = '#3b3c40'
+    b.geo(body, new THREE.SphereGeometry(0.1, 24, 12, 0, 2 * PI, 0, PI / 2), { pos: [2.27, 0, 5.98], scale: [1, 0.45, 0.72] })
+    b.bar(body, [2.25, 0.035, 5.95], [2.24, 0.16, 5.95], 0.008)
+    b.bar(body, [2.24, 0.16, 5.95], [2.27, 0.25, 5.98], 0.008)
+    const dir = new THREE.Vector3(0.25, 0.6, 0.75).normalize()
+    const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
+    const at = (d) => new THREE.Vector3(2.27, 0.27, 5.98).addScaledVector(dir, d).toArray()
+    b.geo(body, new THREE.CylinderGeometry(0.06, 0.03, 0.09, 24, 1, true).applyQuaternion(turn), { pos: at(0) })
+    b.geo(body, new THREE.CircleGeometry(0.03, 20).rotateX(PI / 2).applyQuaternion(turn), { pos: at(-0.045) })
+    b.geo('lamp', new THREE.CircleGeometry(0.056, 24).rotateX(-PI / 2).applyQuaternion(turn), { pos: at(0.035) })
+    b.solid(2.16, 5.9, 2.38, 6.06)
   })
   // Closed wardrobe along the east wall; before the renovation it stood by the outer wall.
   b.item('bedroom-wardrobe', { room, name: 'Bedroom wardrobe' }, () => b.at(2.5, 0, 1.81, -PI / 2, () => wardrobe(b, 2.69)))

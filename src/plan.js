@@ -36,8 +36,10 @@ export const DOORS = {
   livingLeft: { pivot: [4.4, 4.47], angle: -1.6, open: true, solid: 'livingHall' },
   livingRight: { pivot: [5.69, 4.47], angle: 1.6, open: true, solid: 'livingHall' },
   curtain: { pivot: [9.22, 6.19], stretch: 4.2, open: true },
-  balconyWindowLeft: { pivot: [1.145, 0.37], angle: -1.4 },
-  balconyWindowRight: { pivot: [2.235, 0.37], angle: 1.4 },
+  balconyWindow1: { pivot: [0.555, 0.37], angle: -1.4 },
+  balconyWindow2: { pivot: [1.645, 0.37], angle: 1.4 },
+  balconyWindow3: { pivot: [1.735, 0.37], angle: -1.4 },
+  balconyWindow4: { pivot: [2.825, 0.37], angle: 1.4 },
   balconyLiving: { pivot: [3.0, 0.52], angle: 1.45, solid: 'balconyLiving' },
   balconyBedroom: { pivot: [2.37, 1.62], angle: 1.5, solid: 'balconyBedroom' },
 }
@@ -58,5 +60,5 @@ export const LIGHTS = [
   { id: 'bath', pos: [8.6, 2.2, 5.2], r: 0.12, color: [27, 27.3, 26.4] },
   { pos: [1.2, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
   { pos: [2.1, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
-  { pos: [2.27, 0.35, 6.1], r: 0.06, color: [13, 7.4, 2.9], item: 'floor-lamp' },
+  { pos: [2.29, 0.33, 6.04], r: 0.04, color: [13, 7.4, 2.9], item: 'floor-lamp' },
 ]

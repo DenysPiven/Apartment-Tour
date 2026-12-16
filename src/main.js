@@ -130,7 +130,7 @@ $('top-toggle').addEventListener('click', () => setMode(mode === 'top' ? 'walk' 
 
 // Input
 const keys = new Set()
-const MOVES = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] }
+const MOVES = { KeyW: [1, 0], KeyS: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] }
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey) return
   keys.add(e.code)
@@ -218,7 +218,7 @@ function tap(e) {
 const hint = $('hint')
 const coarse = matchMedia('(pointer: coarse)').matches
 if (coarse) document.body.classList.add('touch')
-hint.textContent = coarse ? 'Stick to walk, drag to look, tap doors' : 'WASD to walk, Space to jump, drag to look, click doors'
+hint.textContent = coarse ? 'Stick to walk, drag to look, tap doors' : 'WASD to walk, arrows to look, Space to jump, click doors'
 function fadeHint() { hint.classList.add('gone') }
 setTimeout(fadeHint, 7000)
 
@@ -340,6 +340,8 @@ function frame(now) {
     for (const code of keys) if (MOVES[code]) { forward += MOVES[code][0]; strafe += MOVES[code][1] }
     if (keys.has('ArrowLeft')) look.yaw += 1.9 * dt
     if (keys.has('ArrowRight')) look.yaw -= 1.9 * dt
+    const tilt = keys.has('ArrowUp') - keys.has('ArrowDown')
+    if (tilt) look.pitch = THREE.MathUtils.clamp(look.pitch + tilt * 1.3 * dt, -1.35, 1.35)
     if (forward || strafe) walker.step(forward, strafe, look.yaw, dt, keys.has('ShiftLeft'))
     if (jump.v || jump.y) {
       jump.v -= 9.8 * dt

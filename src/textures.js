@@ -305,12 +305,43 @@ const PAINTERS = {
     }
     for (const x of [380, 1120, 1560]) branch(x, 2048, Math.PI / 2 + (rnd() - 0.5) * 0.2, 260, 18, 7)
   } },
-  // Warm paper shade of the floor lamp.
-  'glow:paper': { size: 1, px: 64, paint(c, s) {
-    const g = c.createLinearGradient(0, 0, 0, s)
-    g.addColorStop(0, '#ffd9a0'); g.addColorStop(1, '#ffb35c')
-    c.fillStyle = g; c.fillRect(0, 0, s, s)
+  // Fireplace video on the TV: a brick surround, burning logs and a warm glow. Drawn in 1600x900
+  // and squeezed into a square texture, which the 16:9 screen stretches back.
+  'glow:fireplace': { size: 1, px: 1024, paint(c, s) {
+    c.save(); c.scale(s / 1600, s / 900)
+    c.fillStyle = '#0b0705'; c.fillRect(0, 0, 1600, 900)
+    for (let row = 0; row < 15; row++) for (let x = -(row % 2) * 60; x < 1600; x += 120) {
+      c.fillStyle = pick(['#4a2219', '#55281c', '#3f1d16', '#5d2e1f', '#47231a'])
+      c.fillRect(x + 4, row * 60 + 4, 112, 52)
+    }
+    c.fillStyle = '#2b2522'; c.fillRect(160, 120, 1280, 60)
+    c.fillStyle = '#050302'; c.beginPath(); c.moveTo(330, 900); c.lineTo(330, 330); c.quadraticCurveTo(800, 220, 1270, 330); c.lineTo(1270, 900); c.fill()
+    const glow = c.createRadialGradient(800, 760, 20, 800, 760, 560)
+    glow.addColorStop(0, 'rgba(255,150,40,.85)'); glow.addColorStop(0.45, 'rgba(200,70,15,.35)'); glow.addColorStop(1, 'rgba(120,30,5,0)')
+    c.fillStyle = glow; c.fillRect(330, 260, 940, 640)
+    // Flames: overlapping teardrops from deep orange to a pale yellow core.
+    const flame = (x, w, h, color) => {
+      c.fillStyle = color; c.beginPath(); c.moveTo(x - w, 780)
+      c.bezierCurveTo(x - w, 780 - h * 0.5, x - w * 0.2, 780 - h * 0.7, x + (rnd() - 0.5) * w * 0.6, 780 - h)
+      c.bezierCurveTo(x + w * 0.3, 780 - h * 0.7, x + w, 780 - h * 0.5, x + w, 780); c.fill()
+    }
+    for (let i = 0; i < 9; i++) flame(450 + i * 88 + rnd() * 30, 70, 260 + rnd() * 160, '#d2470f')
+    for (let i = 0; i < 8; i++) flame(490 + i * 88 + rnd() * 30, 50, 190 + rnd() * 120, '#f57d1c')
+    for (let i = 0; i < 7; i++) flame(530 + i * 90 + rnd() * 30, 34, 120 + rnd() * 80, '#ffc24a')
+    for (let i = 0; i < 6; i++) flame(570 + i * 92 + rnd() * 30, 18, 60 + rnd() * 40, '#fff0b8')
+    // Logs and embers.
+    c.fillStyle = '#2a170d'
+    for (const [x, y, w, a] of [[800, 800, 620, -0.06], [760, 830, 660, 0.08], [820, 770, 420, 0.18]]) {
+      c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.roundRect(-w / 2, -26, w, 52, 26); c.fill(); c.restore()
+    }
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = pick(['#ff7a1a', '#ffb347', '#c8320a']); c.beginPath()
+      c.arc(470 + rnd() * 660, 790 + rnd() * 90, 3 + rnd() * 7, 0, Math.PI * 2); c.fill()
+    }
+    c.restore()
   } },
+  // Warm garland bulbs and the star of the little tree.
+  'glow:bulbs': { size: 1, px: 16, paint(c, s) { c.fillStyle = '#ffd27a'; c.fillRect(0, 0, s, s) } },
   redwood: { size: 1.2, px: 512, paint: board('#7a351e', '#3a140a', 0.45, 12) },
   oldDoor: { size: 1.2, px: 512, paint: board('#b3632f', '#7d3d17', 0.28, 8) },
   plaster: { size: 0.8, px: 512, paint(c, s) {

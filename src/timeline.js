@@ -28,7 +28,7 @@ const PRESENCE = {
   'old-bed': '0-3', 'old-bedroom-wardrobe': '0-3', 'mesh-chair': '9-15', 'sofa-in-bedroom': '1-2', 'living-in-bedroom': '12-15',
   'old-fridge': '0-9', 'old-hall-niche': '0-3', 'old-hall-niche-door': '0-3', 'old-hall-rugs': '0-3', 'old-switches': '0-7', 'old-radiator': '0-7', 'bedroom-radiator': '8-',
   'old-kitchen': '0-11', 'old-kitchen-table': '0-9', 'old-kitchen-door': '0-4', 'old-entry': '0-4', 'entry-door': '5-',
-  'old-balcony': '0-12', 'old-balcony-rack': '0-12', 'balcony-glazing': '13-', 'old-balcony-door': '0-5', 'balcony-sash': '6-', 'balcony-window-left': '13-', 'balcony-window-right': '13-',
+  'old-balcony': '0-12', 'old-balcony-rack': '0-12', 'balcony-glazing': '13-', 'old-balcony-door': '0-5', 'balcony-sash': '6-', 'balcony-window-1': '13-', 'balcony-window-2': '13-', 'balcony-window-3': '13-', 'balcony-window-4': '13-',
   'works-living': '1-2', 'works-storage': '4-8', 'works-hall': '4-6', 'works-bedroom': '4-6', 'works-kitchen': '13-14',
   'works-living-late': '12-15', 'works-balcony': '14',
   'trim-living': '3-', 'trim-doors': '8-', 'trim-kitchen': '8-', 'trim-entry': '8-',
@@ -42,7 +42,7 @@ const PRESENCE = {
   'toilet-mosaic': '2-', 'toilet-small': '9-', 'shower-curtain': '9-', 'bath-towel': '9-', 'bath-mat': '9-', 'bath-sockets': '8-',
   inverter: '16-', vacuum: '16-', 'hall-stand': '0-3,8-', coat: '0-3,10-', 'hall-wardrobe': '0-3,9-', doormat: '10-', shoes: '17-', 'hall-sockets': '8-',
   sofa: '0,3,9-', armchair: '10-', 'air-conditioner': '14-', 'living-blind': '3-', 'tv-trolley': '10-', 'folded-table': '10-',
-  'shelf-north': '10-11,16-', 'shelf-south': '10-11,16-', 'tv-stand': '10-11,16-', tv: '11,16-', playstation: '11,16-', 'wall-art': '11-', guitar: '9-11,16-', 'tower-fan': '17-',
+  'shelf-north': '10-11,16-', 'shelf-south': '10-11,16-', 'tv-stand': '10-11,16-', tv: '11,16-', 'tv-fireplace': '17-', 'xmas-tree': '17-', playstation: '11,16-', 'wall-art': '11-', guitar: '9-11,16-', 'tower-fan': '17-',
   bed: '10-', nightstand: '10-', 'floor-lamp': '11-', 'bedroom-wardrobe': '9-', desk: '0-3,9-', workstation: '10-', 'office-chair': '16-', poster: '11-', 'balcony-rack': '17-',
 }
 
