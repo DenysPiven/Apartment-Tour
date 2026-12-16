@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import './style.css'
-import { ROOMS, HEIGHT } from './plan.js'
+import { ROOMS, HEIGHT, SEATS } from './plan.js'
 import { createWorld } from './world.js'
 import { Walker } from './walker.js'
 import { createStory } from './story.js'
@@ -86,6 +86,8 @@ function topPose() {
 export function setMode(next) {
   if (next === mode) return
   stopTour()
+  seat = null
+  document.body.classList.remove('sitting')
   mode = next
   const top = mode === 'top'
   document.body.classList.toggle('top', top)
@@ -207,7 +209,9 @@ function tap(e) {
     setMode('walk')
     return
   }
+  if (seat) return standUp()
   const id = hit.object.userData.item
+  if (SEATS[id] && hit.distance < 3.5) return sitDown(SEATS[id], hit.point)
   const doorId = world.items.get(id)?.meta.door
   if (doorId && hit.distance < 3.5) {
     const door = world.doors.get(doorId)
@@ -218,11 +222,34 @@ function tap(e) {
 const hint = $('hint')
 const coarse = matchMedia('(pointer: coarse)').matches
 if (coarse) document.body.classList.add('touch')
-hint.textContent = coarse ? 'Stick to walk, drag to look, tap doors' : 'WASD to walk, arrows to look, Space to jump, click doors'
+hint.textContent = coarse ? 'Stick to walk, drag to look, tap doors and seats' : 'WASD to walk, arrows to look, click doors and seats'
 function fadeHint() { hint.classList.add('gone') }
 setTimeout(fadeHint, 7000)
 
+// Sitting: the camera drops onto the nearest seat of a clicked item; moving or clicking again stands up.
+let seat = null
+const seatPose = () => ({
+  position: new THREE.Vector3(seat[0], seat[3], seat[1]),
+  quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(look.pitch, look.yaw, 0, 'YXZ')),
+})
+function sitDown(seats, point) {
+  seat = seats.reduce((a, s) => (Math.hypot(s[0] - point.x, s[1] - point.z) < Math.hypot(a[0] - point.x, a[1] - point.z) ? s : a))
+  look.yaw = seat[2]
+  look.pitch = -0.12
+  jump.y = jump.v = 0
+  document.body.classList.add('sitting')
+  fly(seatPose(), 0.7)
+}
+function standUp() {
+  if (!seat) return
+  seat = null
+  document.body.classList.remove('sitting')
+  fly(walkPose(), 0.6)
+}
+$('stand').addEventListener('click', standUp)
+
 function hop() {
+  if (seat) return standUp()
   if (mode === 'walk' && !tour && jump.y === 0) jump.v = 3.1
 }
 $('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); hop() })
@@ -237,6 +264,7 @@ const TOUR = [
 const TOUR_DOORS = ['bedroom', 'bath', 'kitchen', 'balconyBedroom', 'livingLeft', 'livingRight']
 let tour = null
 function startTour() {
+  if (seat) { seat = null; document.body.classList.remove('sitting') }
   if (mode === 'top') { setMode('walk') }
   toggleRooms(false)
   if (story.open) story.toggle()
@@ -342,15 +370,18 @@ function frame(now) {
     if (keys.has('ArrowRight')) look.yaw -= 1.9 * dt
     const tilt = keys.has('ArrowUp') - keys.has('ArrowDown')
     if (tilt) look.pitch = THREE.MathUtils.clamp(look.pitch + tilt * 1.3 * dt, -1.35, 1.35)
-    if (forward || strafe) walker.step(forward, strafe, look.yaw, dt, keys.has('ShiftLeft'))
-    if (jump.v || jump.y) {
-      jump.v -= 9.8 * dt
-      jump.y += jump.v * dt
-      if (jump.y <= 0) jump.y = jump.v = 0
+    if (seat && (forward || strafe)) standUp()
+    else {
+      if (!seat && (forward || strafe)) walker.step(forward, strafe, look.yaw, dt, keys.has('ShiftLeft'))
+      if (jump.v || jump.y) {
+        jump.v -= 9.8 * dt
+        jump.y += jump.v * dt
+        if (jump.y <= 0) jump.y = jump.v = 0
+      }
+      const pose = seat ? seatPose() : walkPose()
+      camera.position.copy(pose.position)
+      camera.quaternion.copy(pose.quaternion)
     }
-    const pose = walkPose()
-    camera.position.copy(pose.position)
-    camera.quaternion.copy(pose.quaternion)
   } else orbit.update()
 
   // Slides the picture up so that the timeline panel does not cover it.

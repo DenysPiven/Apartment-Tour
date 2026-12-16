@@ -62,3 +62,15 @@ export const LIGHTS = [
   { pos: [2.1, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
   { pos: [2.29, 0.33, 6.04], r: 0.04, color: [13, 7.4, 2.9], item: 'floor-lamp' },
 ]
+
+// Places to sit: item → seats as [x, z, yaw the face looks along, eye height]. Clicking the item sits on the nearest one.
+const HALF = Math.PI / 2
+export const SEATS = {
+  armchair: [[3.82, 1.63, -HALF, 1.2]],
+  sofa: [[3.8, 2.55, -HALF, 1.15], [3.8, 3.2, -HALF, 1.15], [3.8, 3.85, -HALF, 1.15]],
+  'office-chair': [[1.95, 3.05, 0.88, 1.25]],
+  bed: [[1.95, 4.6, -HALF, 1.2], [1.95, 5.3, -HALF, 1.2]],
+  'hall-stand': [[5.36, 6.08, 0, 1.17]],
+  toilet: [[9.47, 4.01, HALF, 1.15]],
+  'dining-chairs': [[8.02, 3.13, 0, 1.22], [8.58, 2.55, HALF, 1.22], [8.58, 2.0, HALF, 1.22], [7.9, 1.48, Math.PI, 1.22]],
+}
