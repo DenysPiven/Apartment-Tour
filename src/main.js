@@ -118,7 +118,7 @@ rooms.innerHTML = `<svg viewBox="0.1 -0.1 10.1 6.7">${Object.entries(ROOMS).map(
   const cx = id === 'hall' ? 5.6 : (pts[0][0] + pts[2][0]) / 2
   const cz = id === 'hall' ? 5.4 : (pts[0][1] + pts[2][1]) / 2
   return `<polygon class="room" data-room="${id}" points="${pts.map((p) => p.join(',')).join(' ')}"/><text x="${cx}" y="${cz + 0.1}">${label}</text>`
-}).join('')}<path class="me" d="M0-.28L.17.2 0 .1-.17.2Z"/></svg>`
+}).join('')}<path class="me" d="M0-.28L.17.2 0 .1-.17.2Z"/></svg><a href="https://denyspiven.github.io/Side-Projects/">More projects</a>`
 const me = rooms.querySelector('.me')
 rooms.addEventListener('click', (e) => e.target.dataset.room && teleport(e.target.dataset.room))
 function toggleRooms(on) {

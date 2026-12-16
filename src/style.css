@@ -22,6 +22,7 @@ button:focus-visible { outline: 2px solid #ffb443; outline-offset: 2px; }
 #rooms .room:hover, #rooms .room.here { fill: #75593a; }
 #rooms text { fill: #f4eee2; font-size: .3px; font-weight: 600; text-anchor: middle; pointer-events: none; }
 #rooms .me { fill: #ffb443; }
+#rooms a { position: absolute; right: 0; top: calc(100% + 2px); min-height: 44px; display: flex; align-items: center; padding: 0 16px; background: rgb(20 17 15 / .92); border-radius: 6px; color: #f4eee2; text-underline-offset: 4px; }
 
 #stick { position: absolute; left: calc(env(safe-area-inset-left) + 26px); bottom: calc(env(safe-area-inset-bottom) + 30px); width: 116px; height: 116px; border-radius: 50%; border: 2px solid rgb(244 238 226 / .5); background: rgb(20 17 15 / .25); display: none; pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: rgb(244 238 226 / .85); }
