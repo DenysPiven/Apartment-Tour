@@ -691,26 +691,26 @@ function bedroom(b) {
     b.solid(0.49, z0, x1 + 0.01, 6.31)
   })
   b.item('nightstand', { room, name: 'Bedside tables' }, () => {
-    // Two identical tables with a gap between them, four sockets on the wall above.
-    for (const x0 of [2.42, 2.76]) rack(b, x0, x0 + 0.32, 5.93, 6.27, [0.2, 0.6], 0.6, { mat: 'maple' })
+    // Two identical tables side by side filling the gap from the bed to the wall, four sockets above.
+    for (const x0 of [2.14, 2.615]) rack(b, x0, x0 + 0.475, 5.93, 6.27, [0.2, 0.6], 0.6, { mat: 'maple' })
     socket(b, 2.75, 0.78, 6.306, PI, 4)
-    b.box('#0d0d0f', [2.86, 0.617, 6.02], [2.94, 0.627, 6.18])
-    b.solid(2.42, 5.93, 3.09, 6.31)
+    b.box('#0d0d0f', [2.22, 0.617, 6.0], [2.3, 0.627, 6.16])
+    b.solid(2.14, 5.93, 3.09, 6.31)
   })
   b.item('floor-lamp', { room, name: 'Floor lamp' }, () => {
     // Small dark uplighter on the floor by the head of the bed: a domed oval base,
     // a short curved arm and a cone head that throws light up at the wall.
     const body = '#3b3c40'
-    b.geo(body, new THREE.SphereGeometry(0.1, 24, 12, 0, 2 * PI, 0, PI / 2), { pos: [2.27, 0, 5.98], scale: [1, 0.45, 0.72] })
-    b.bar(body, [2.25, 0.035, 5.95], [2.24, 0.16, 5.95], 0.008)
-    b.bar(body, [2.24, 0.16, 5.95], [2.27, 0.25, 5.98], 0.008)
+    b.geo(body, new THREE.SphereGeometry(0.1, 24, 12, 0, 2 * PI, 0, PI / 2), { pos: [2.32, 0, 5.8], scale: [1, 0.45, 0.72] })
+    b.bar(body, [2.3, 0.035, 5.77], [2.29, 0.16, 5.77], 0.008)
+    b.bar(body, [2.29, 0.16, 5.77], [2.32, 0.25, 5.8], 0.008)
     const dir = new THREE.Vector3(0.25, 0.6, 0.75).normalize()
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
-    const at = (d) => new THREE.Vector3(2.27, 0.27, 5.98).addScaledVector(dir, d).toArray()
+    const at = (d) => new THREE.Vector3(2.32, 0.27, 5.8).addScaledVector(dir, d).toArray()
     b.geo(body, new THREE.CylinderGeometry(0.06, 0.03, 0.09, 24, 1, true).applyQuaternion(turn), { pos: at(0) })
     b.geo(body, new THREE.CircleGeometry(0.03, 20).rotateX(PI / 2).applyQuaternion(turn), { pos: at(-0.045) })
     b.geo('lamp', new THREE.CircleGeometry(0.056, 24).rotateX(-PI / 2).applyQuaternion(turn), { pos: at(0.035) })
-    b.solid(2.16, 5.9, 2.38, 6.06)
+    b.solid(2.21, 5.72, 2.43, 5.88)
   })
   // Closed wardrobe along the east wall; before the renovation it stood by the outer wall.
   b.item('bedroom-wardrobe', { room, name: 'Bedroom wardrobe' }, () => b.at(2.5, 0, 1.81, -PI / 2, () => wardrobe(b, 2.69)))

@@ -60,7 +60,7 @@ export const LIGHTS = [
   { id: 'bath', pos: [8.6, 2.2, 5.2], r: 0.12, color: [27, 27.3, 26.4] },
   { pos: [1.2, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
   { pos: [2.1, 2.3, 0.9], r: 0.1, color: [11, 11, 10.6] },
-  { pos: [2.29, 0.33, 6.04], r: 0.04, color: [13, 7.4, 2.9], item: 'floor-lamp' },
+  { pos: [2.34, 0.33, 5.86], r: 0.04, color: [13, 7.4, 2.9], item: 'floor-lamp' },
 ]
 
 // Places to sit: item → seats as [x, z, yaw the face looks along, eye height]. Clicking the item sits on the nearest one.
