@@ -86,6 +86,8 @@ function topPose() {
 export function setMode(next) {
   if (next === mode) return
   stopTour()
+  dropStick()
+  walkTo = null
   seat = null
   document.body.classList.remove('sitting')
   mode = next
@@ -107,6 +109,7 @@ export function setMode(next) {
 
 function teleport(id) {
   const [x, z, yaw] = ROOMS[id].spawn
+  walkTo = null
   walker.place(x, z)
   look.yaw = yaw
   look.pitch = -0.1
@@ -144,8 +147,13 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(e.code))
 addEventListener('blur', () => keys.clear())
 
-const stick = { id: null, x: 0, y: 0 }
-const knob = $('stick').firstElementChild
+// Touch: a thumb put down on the lower left part of the screen gets a joystick right under it,
+// pushing well past the ring runs; a drag anywhere else turns the head.
+const STICK = { radius: 50, dead: 7, run: 74, leash: 96 }
+const stick = { id: null, x: 0, y: 0, ox: 0, oy: 0, run: false }
+const stickBase = $('stick')
+const knob = stickBase.firstElementChild
+const inStickZone = (e) => e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.35
 const pointers = new Map()
 const raycaster = new THREE.Raycaster()
 
@@ -155,26 +163,50 @@ canvas.addEventListener('pointerdown', (e) => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, at: performance.now() })
   if (mode !== 'walk') return
   canvas.setPointerCapture(e.pointerId)
-  const r = $('stick').getBoundingClientRect()
-  if (e.pointerType === 'touch' && stick.id === null && Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < 92) {
+  if (e.pointerType === 'touch' && stick.id === null && !seat && inStickZone(e)) {
     stick.id = e.pointerId
+    stick.ox = e.clientX
+    stick.oy = e.clientY
+    stickBase.classList.add('active')
     moveStick(e)
   }
 })
 function moveStick(e) {
-  const r = $('stick').getBoundingClientRect()
-  const dx = e.clientX - r.x - r.width / 2
-  const dy = e.clientY - r.y - r.height / 2
-  const k = Math.min(1, 50 / Math.max(1, Math.hypot(dx, dy)))
-  stick.x = (dx * k) / 50
-  stick.y = (dy * k) / 50
+  const { radius, dead, run, leash } = STICK
+  let dx = e.clientX - stick.ox
+  let dy = e.clientY - stick.oy
+  let d = Math.hypot(dx, dy)
+  // The ring trails a thumb that wandered off, so turning back reacts at once.
+  if (d > leash) {
+    stick.ox += dx * (1 - leash / d)
+    stick.oy += dy * (1 - leash / d)
+    dx *= leash / d
+    dy *= leash / d
+    d = leash
+  }
+  const push = THREE.MathUtils.clamp((d - dead) / (radius - dead), 0, 1) ** 1.3
+  stick.x = d ? (dx / d) * push : 0
+  stick.y = d ? (dy / d) * push : 0
+  stick.run = d > run && -dy > Math.abs(dx)
+  stickBase.classList.toggle('run', stick.run)
+  stickBase.style.left = `${stick.ox}px`
+  stickBase.style.top = `${stick.oy}px`
+  const k = Math.min(1, radius / Math.max(1, d))
   knob.style.translate = `${dx * k}px ${dy * k}px`
+}
+function dropStick() {
+  stick.id = null
+  stick.x = stick.y = 0
+  stick.run = false
+  stickBase.classList.remove('active', 'run')
+  stickBase.style.left = stickBase.style.top = knob.style.translate = ''
 }
 canvas.addEventListener('pointermove', (e) => {
   const p = pointers.get(e.pointerId)
   if (!p || mode !== 'walk') return
   if (stick.id === e.pointerId) return moveStick(e)
-  const k = (e.pointerType === 'touch' ? 0.0052 : 0.0036)
+  // A finger steers the head, as in mobile games; the mouse drags the picture.
+  const k = e.pointerType === 'touch' ? -0.0072 : 0.0036
   look.yaw += (e.clientX - p.x) * k
   look.pitch = THREE.MathUtils.clamp(look.pitch + (e.clientY - p.y) * k, -1.35, 1.35)
   p.x = e.clientX
@@ -183,12 +215,7 @@ canvas.addEventListener('pointermove', (e) => {
 function release(e) {
   const p = pointers.get(e.pointerId)
   pointers.delete(e.pointerId)
-  if (stick.id === e.pointerId) {
-    stick.id = null
-    stick.x = stick.y = 0
-    knob.style.translate = '0 0'
-    return
-  }
+  if (stick.id === e.pointerId) dropStick()
   if (p && e.type === 'pointerup' && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 8 && performance.now() - p.at < 350) tap(e)
 }
 canvas.addEventListener('pointerup', release)
@@ -216,13 +243,30 @@ function tap(e) {
   if (doorId && hit.distance < 3.5) {
     const door = world.doors.get(doorId)
     door.target = door.target ? 0 : 1
+  } else if (e.pointerType === 'touch' && stick.id === null && hit.point.y < 0.06 && hit.distance < 8) {
+    walkTo = { x: hit.point.x, z: hit.point.z, best: Infinity, stuck: 0 }
+    target.position.set(walkTo.x, 0.015, walkTo.z)
   }
+}
+
+// Tap on the floor: walk there in a straight line, sliding along furniture, and give up when blocked.
+let walkTo = null
+const target = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.14, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffb443', transparent: true, opacity: 0.85, depthWrite: false }))
+target.visible = false
+scene.add(target)
+function walkToTarget(dt) {
+  const [dx, dz] = [walkTo.x - walker.x, walkTo.z - walker.z]
+  const left = Math.hypot(dx, dz)
+  walkTo.stuck = left < walkTo.best - 0.004 ? 0 : walkTo.stuck + dt
+  walkTo.best = Math.min(walkTo.best, left)
+  if (left < 0.05 || walkTo.stuck > 0.7) walkTo = null
+  else walker.step(Math.min(1, left * 4 + 0.15), 0, Math.atan2(-dx, -dz), dt, left > 2)
 }
 
 const hint = $('hint')
 const coarse = matchMedia('(pointer: coarse)').matches
 if (coarse) document.body.classList.add('touch')
-hint.textContent = coarse ? 'Stick to walk, drag to look, tap doors and seats' : 'WASD to walk, arrows to look, click doors and seats'
+hint.textContent = coarse ? 'Left thumb walks, right thumb looks. Tap the floor, doors and seats' : 'WASD to walk, arrows to look, click doors and seats'
 function fadeHint() { hint.classList.add('gone') }
 setTimeout(fadeHint, 7000)
 
@@ -264,6 +308,8 @@ const TOUR = [
 const TOUR_DOORS = ['bedroom', 'bath', 'kitchen', 'balconyBedroom', 'livingLeft', 'livingRight']
 let tour = null
 function startTour() {
+  dropStick()
+  walkTo = null
   if (seat) { seat = null; document.body.classList.remove('sitting') }
   if (mode === 'top') { setMode('walk') }
   toggleRooms(false)
@@ -341,7 +387,7 @@ function resize() {
   const [w, h] = [innerWidth, innerHeight]
   renderer.setSize(w, h, false)
   camera.aspect = w / h
-  camera.fov = w > h ? 66 : 78
+  camera.fov = w > h ? 66 : 86
   camera.setViewOffset(w, h, 0, shift, w, h)
 }
 addEventListener('resize', resize)
@@ -370,9 +416,11 @@ function frame(now) {
     if (keys.has('ArrowRight')) look.yaw -= 1.9 * dt
     const tilt = keys.has('ArrowUp') - keys.has('ArrowDown')
     if (tilt) look.pitch = THREE.MathUtils.clamp(look.pitch + tilt * 1.3 * dt, -1.35, 1.35)
+    if (forward || strafe || seat) walkTo = null
+    if (walkTo) walkToTarget(dt)
     if (seat && (forward || strafe)) standUp()
     else {
-      if (!seat && (forward || strafe)) walker.step(forward, strafe, look.yaw, dt, keys.has('ShiftLeft'))
+      if (!seat && (forward || strafe)) walker.step(forward, strafe, look.yaw, dt, keys.has('ShiftLeft') || stick.run)
       if (jump.v || jump.y) {
         jump.v -= 9.8 * dt
         jump.y += jump.v * dt
@@ -383,6 +431,7 @@ function frame(now) {
       camera.quaternion.copy(pose.quaternion)
     }
   } else orbit.update()
+  target.visible = mode === 'walk' && walkTo !== null
 
   // Slides the picture up so that the timeline panel does not cover it.
   const goal = story.open ? (story.height - (mode === 'top' ? 60 : 0)) / 2 : 0
