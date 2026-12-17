@@ -151,7 +151,16 @@ addEventListener('blur', () => keys.clear())
 // right under the thumb on its side of the lower screen; pushing the left one well past the ring runs.
 // A swipe above them turns the head too.
 const STICK = { radius: 50, dead: 7, run: 74, leash: 96 }
-const TURN = { yaw: 2.7, pitch: 1.7 }
+// Full speed of the right stick in rad/s, the travel that reaches it, and how softly the turn starts and stops.
+const TURN = { yaw: 1.45, pitch: 0.8, reach: 72, start: 0.16, stop: 0.07 }
+const turn = { yaw: 0, pitch: 0 }
+function easeTurn(dt) {
+  // A mostly sideways push does not rock the view up and down.
+  const y = Math.sign(gaze.y) * Math.max(0, Math.abs(gaze.y) - Math.abs(gaze.x) * 0.3)
+  const k = 1 - Math.exp(-dt / (gaze.id === null ? TURN.stop : TURN.start))
+  turn.yaw += (-gaze.x * TURN.yaw - turn.yaw) * k
+  turn.pitch += (-y * TURN.pitch - turn.pitch) * k
+}
 const makeStick = (id) => ({ id: null, x: 0, y: 0, ox: 0, oy: 0, run: false, base: $(id), knob: $(id).firstElementChild })
 const stick = makeStick('stick')
 const gaze = makeStick('gaze')
@@ -191,8 +200,8 @@ function moveStick(s, e) {
     dy *= leash / d
     d = leash
   }
-  // Looking gets a steeper curve: small pushes aim precisely, a full one turns around fast.
-  const push = THREE.MathUtils.clamp((d - dead) / (radius - dead), 0, 1) ** (s === gaze ? 1.8 : 1.3)
+  // Looking gets a longer travel and a steeper curve, so small pushes turn slowly and precisely.
+  const push = THREE.MathUtils.clamp((d - dead) / ((s === gaze ? TURN.reach : radius) - dead), 0, 1) ** (s === gaze ? 1.6 : 1.3)
   s.x = d ? (dx / d) * push : 0
   s.y = d ? (dy / d) * push : 0
   s.run = s === stick && d > run && -dy > Math.abs(dx)
@@ -215,7 +224,7 @@ canvas.addEventListener('pointermove', (e) => {
   const held = sticks.find((s) => s.id === e.pointerId)
   if (held) return moveStick(held, e)
   // A finger steers the head, as in mobile games; the mouse drags the picture.
-  const k = e.pointerType === 'touch' ? -0.0072 : 0.0036
+  const k = e.pointerType === 'touch' ? -0.005 : 0.0036
   look.yaw += (e.clientX - p.x) * k
   look.pitch = THREE.MathUtils.clamp(look.pitch + (e.clientY - p.y) * k, -1.35, 1.35)
   p.x = e.clientX
@@ -424,8 +433,9 @@ function frame(now) {
     for (const code of keys) if (MOVES[code]) { forward += MOVES[code][0]; strafe += MOVES[code][1] }
     if (keys.has('ArrowLeft')) look.yaw += 1.9 * dt
     if (keys.has('ArrowRight')) look.yaw -= 1.9 * dt
-    look.yaw -= gaze.x * TURN.yaw * dt
-    const tilt = (keys.has('ArrowUp') - keys.has('ArrowDown')) * 1.3 - gaze.y * TURN.pitch
+    easeTurn(dt)
+    look.yaw += turn.yaw * dt
+    const tilt = (keys.has('ArrowUp') - keys.has('ArrowDown')) * 1.3 + turn.pitch
     if (tilt) look.pitch = THREE.MathUtils.clamp(look.pitch + tilt * dt, -1.35, 1.35)
     if (forward || strafe || seat) walkTo = null
     if (walkTo) walkToTarget(dt)
