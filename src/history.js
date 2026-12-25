@@ -296,6 +296,8 @@ function buildingSite(b) {
 }
 
 export function buildHistory(b) {
+  // Own random sequence: changes to today's furniture must not reshuffle the old flat and its baked light.
+  b.seed = 1518446540
   oldFlat(b)
   buildingSite(b)
 }

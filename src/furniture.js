@@ -799,14 +799,101 @@ function bedroom(b) {
   b.item('bedroom-radiator', { room, name: 'Radiator' }, () => radiator(b, 0.52, 0.62, 3.46, 3.82))
 }
 
+// Tube through a list of points.
+const tube = (b, mat, points, r = 0.011) => {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal')
+  b.geo(mat, new THREE.TubeGeometry(curve, points.length * 4, r, 8))
+}
+
+// Canvas stretched between the side rails: a [z, y] profile extruded across the chair.
+function sling(b, mat, profile, half) {
+  const line = new THREE.CatmullRomCurve3(profile.map(([z, y]) => new THREE.Vector3(z, y, 0))).getPoints(10)
+  const shape = new THREE.Shape()
+  line.forEach((p, i) => (i ? shape.lineTo(p.x, p.y) : shape.moveTo(p.x, p.y)))
+  for (const p of line.reverse()) shape.lineTo(p.x, p.y - 0.008)
+  const g = new THREE.ExtrudeGeometry(shape, { depth: half * 2, steps: 6, bevelEnabled: false })
+  // Profile runs along z, extrusion along x.
+  g.rotateY(-PI / 2)
+  b.geo(mat, g, { pos: [half, 0, 0] })
+}
+
+const CANVAS = '#34363b'
+const FRAME = '#27292d'
+// Half the distance between the side frames.
+const CHAIR_HALF = 0.22
+
+// Folding camp chair with wooden armrests; faces -z.
+function campChair(b) {
+  const w = CHAIR_HALF
+  sling(b, CANVAS, [[-0.27, 0.41], [-0.05, 0.345], [0.17, 0.32]], w - 0.015)
+  sling(b, CANVAS, [[0.18, 0.36], [0.27, 0.56], [0.33, 0.76]], w - 0.015)
+  for (const s of [-w, w]) {
+    b.bar(FRAME, [s, 0.415, -0.29], [s, 0.31, 0.2], 0.011)
+    b.bar(FRAME, [s, 0.31, 0.16], [s, 0.8, 0.345], 0.011)
+    b.bar(FRAME, [s, 0.57, 0.14], [s, 0.03, -0.27], 0.011)
+    b.bar(FRAME, [s, 0.41, -0.27], [s, 0.03, 0.29], 0.011)
+    b.bar(FRAME, [s, 0.57, -0.14], [s, 0.385, -0.2], 0.009)
+    soft(b, 'maple', [s - 0.02, 0.57, -0.23], [s + 0.02, 0.592, 0.24], 0.009)
+  }
+  tube(b, FRAME, [[-w, 0.8, 0.345], [-w * 0.6, 0.835, 0.375], [0, 0.845, 0.385], [w * 0.6, 0.835, 0.375], [w, 0.8, 0.345]])
+  tube(b, FRAME, [[-w, 0.415, -0.29], [-w * 0.6, 0.395, -0.3], [w * 0.6, 0.395, -0.3], [w, 0.415, -0.29]])
+  tube(b, FRAME, [[-w, 0.03, -0.27], [-w * 0.8, 0.013, -0.277], [w * 0.8, 0.013, -0.277], [w, 0.03, -0.27]])
+  tube(b, FRAME, [[-w, 0.03, 0.29], [-w * 0.8, 0.013, 0.297], [w * 0.8, 0.013, 0.297], [w, 0.03, 0.29]])
+}
+
+// The same chair folded flat and stood upright; its thickness runs along z.
+function foldedCampChair(b) {
+  const w = CHAIR_HALF
+  b.box(CANVAS, [-w + 0.015, 0.36, 0.035], [w - 0.015, 0.76, 0.045])
+  b.box(CANVAS, [-w + 0.015, 0.2, -0.012], [w - 0.015, 0.64, -0.002])
+  for (const s of [-w, w]) {
+    b.bar(FRAME, [s, 0.2, 0.04], [s, 0.8, 0.04], 0.011)
+    b.bar(FRAME, [s, 0.16, -0.007], [s, 0.66, -0.007], 0.011)
+    b.bar(FRAME, [s, 0.03, 0.02], [s, 0.6, -0.03], 0.011)
+    b.bar(FRAME, [s, 0.03, -0.03], [s, 0.6, 0.02], 0.011)
+    soft(b, 'maple', [s - 0.02, 0.27, -0.066], [s + 0.02, 0.73, -0.044], 0.009)
+  }
+  tube(b, FRAME, [[-w, 0.8, 0.04], [-w * 0.6, 0.835, 0.045], [w * 0.6, 0.835, 0.045], [w, 0.8, 0.04]])
+  for (const z of [0.02, -0.03]) tube(b, FRAME, [[-w, 0.03, z], [-w * 0.8, 0.012, z], [w * 0.8, 0.012, z], [w, 0.03, z]])
+}
+
 function balcony(b) {
   const room = 'balcony'
   b.item('balcony-rack', { room, name: 'Storage rack' }, () => {
-    rack(b, 0.51, 0.93, 0.42, 1.36, [0.12, 0.42, 0.72, 1.2, 1.55], 1.57, { post: 0.035 })
-    b.box('#1e1f21', [0.61, 0.736, 0.7], [0.85, 0.86, 1.1])
-    b.box('#dc4a1f', [0.59, 0.86, 0.68], [0.87, 0.94, 1.12])
-    b.box('#1e1f21', [0.63, 1.216, 0.75], [0.81, 1.29, 1.05])
-    b.solid(0.49, 0.4, 0.95, 1.38)
+    const [x0, x1, z0, z1, top, post] = [0.51, 0.91, 0.56, 1.46, 1.8, 0.038]
+    for (const x of [x0, x1 - post]) for (const z of [z0, z1 - post]) b.box('#141416', [x, 0, z], [x + post, top, z + post])
+    for (const y of [0.14, 0.42, 0.74, 1.36, 1.79]) {
+      b.box('#b3895a', [x0 + 0.012, y - 0.014, z0 + 0.012], [x1 - 0.012, y, z1 - 0.012])
+      for (const x of [x0 + 0.004, x1 - 0.016]) b.box('#141416', [x, y - 0.052, z0 + post], [x + 0.012, y + 0.004, z1 - post])
+      for (const z of [z0 + 0.004, z1 - 0.016]) b.box('#141416', [x0 + post, y - 0.052, z], [x1 - post, y + 0.004, z + 0.012])
+    }
+    // Toolbox with an orange lid and grey latches.
+    soft(b, '#1c1d1f', [0.585, 0.74, 0.81], [0.835, 0.91, 1.27], 0.015)
+    soft(b, '#e4531c', [0.575, 0.905, 0.795], [0.845, 0.965, 1.285], 0.018)
+    soft(b, '#1c1d1f', [0.63, 0.96, 0.88], [0.79, 0.98, 1.2], 0.009)
+    for (const z of [0.92, 1.16]) soft(b, '#8f9396', [0.835, 0.855, z - 0.032], [0.855, 0.95, z + 0.032], 0.008)
+    for (const z of [0.805, 1.245]) b.box('#a6a9ab', [0.8, 0.742, z], [0.84, 0.785, z + 0.03])
+    // Drill case with red latches.
+    soft(b, '#26272a', [0.6, 1.36, 0.87], [0.85, 1.46, 1.21], 0.02)
+    for (const z of [0.93, 1.15]) b.box('#cf3322', [0.845, 1.385, z - 0.014], [0.856, 1.44, z + 0.014])
+    b.bar('#17181a', [0.866, 1.43, 0.98], [0.866, 1.43, 1.1], 0.009)
+    for (const z of [0.98, 1.1]) b.bar('#17181a', [0.845, 1.43, z], [0.866, 1.43, z], 0.009)
+    b.solid(0.49, 0.54, 0.93, 1.48)
+  })
+  b.item('camp-chair', { room, name: 'Camp chair' }, () => {
+    b.at(1.36, 0, 1.08, -0.16, () => {
+      campChair(b)
+      b.solid(-0.23, -0.27, 0.23, 0.32)
+    })
+  })
+  b.item('camp-chair-folded', { room, name: 'Folded camp chair' }, () => {
+    b.at(0.84, 0, 0.46, PI, () => foldedCampChair(b))
+    b.solid(0.6, 0.38, 1.07, 0.54)
+  })
+  // Boxed-in beams under the ceiling, above the brick.
+  b.item('balcony-beams', { room, quiet: true }, () => {
+    b.box('#f1f0ec', [0.491, 2.28, 0.3], [0.54, 2.499, 1.499])
+    b.box('#f1f0ec', [0.54, 2.32, 1.36], [2.9, 2.499, 1.499])
   })
 }
 
