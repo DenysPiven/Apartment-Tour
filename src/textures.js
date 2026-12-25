@@ -200,15 +200,6 @@ const PAINTERS = {
   herringboneOld: { size: 0.78, px: 1024, paint: herringbone(['#7c4426', '#88492a', '#743d22', '#915232', '#663219']), rotate: Math.PI / 4 },
   parquetOld: { size: 1.0, px: 1024, paint: blockParquet('#7a5033', ['#74472d', '#805033', '#6a4029', '#8a5a3a']) },
   // Scratch-off poster with a hundred little tiles.
-  // White stencil print on the camp chair; the ground matches the canvas.
-  campPrint: { size: 1, px: 512, paint(c, s) {
-    c.fillStyle = '#34363b'; c.fillRect(0, 0, s, s)
-    c.save(); c.scale(1, 150 / 40)
-    c.fillStyle = '#f2f2f0'; c.font = '900 92px Georgia, serif'; c.textBaseline = 'middle'
-    c.fillText('RANGER', 8, 70, 385)
-    for (const [y0, y1, x] of [[22, 56, 500], [64, 74, 508], [82, 112, 486]]) { c.beginPath(); c.moveTo(404, y0); c.lineTo(x, 68); c.lineTo(404, y1); c.fill() }
-    c.restore()
-  } },
   scratchPoster: { size: 1, px: 1024, paint(c, s) {
     c.fillStyle = '#141416'; c.fillRect(0, 0, s, s)
     c.fillStyle = '#e9e6dd'; c.fillRect(s * 0.14, s * 0.035, s * 0.72, s * 0.022)

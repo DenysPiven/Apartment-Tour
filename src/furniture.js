@@ -833,7 +833,6 @@ function hoop(b, half, top, foot, corner = 0.07) {
 function campChair(b) {
   sling(b, CANVAS, [[-0.247, 0.396], [-0.08, 0.38], [0.12, 0.376]], 0.225)
   sling(b, CANVAS, [[0.15, 0.4], [0.19, 0.55], [0.243, 0.735]], 0.2)
-  b.quad('campPrint', [0.075, 0.655, 0.2135], [-0.15, 0, 0], [0, 0.0378, 0.0108], { unit: true })
   hoop(b, 0.245, [-0.045, 0.478], [-0.222, 0.011])
   hoop(b, 0.23, [0.14, 0.375], [0.249, 0.011])
   // Seat rails close into a loop behind the seat; the front bar bows down.
@@ -865,7 +864,8 @@ function foldedCampChair(b) {
 
 function balcony(b) {
   const room = 'balcony'
-  b.item('balcony-rack', { room, name: 'Storage rack' }, () => {
+  // The rack stands right behind the folded chair, which touches the window frame.
+  b.item('balcony-rack', { room, name: 'Storage rack' }, () => b.at(0, 0, -0.115, 0, () => {
     const [x0, x1, z0, z1, top, post] = [0.51, 0.91, 0.56, 1.46, 1.8, 0.038]
     for (const x of [x0, x1 - post]) for (const z of [z0, z1 - post]) b.box('#141416', [x, 0, z], [x + post, top, z + post])
     for (const y of [0.14, 0.42, 0.74, 1.36, 1.79]) {
@@ -885,7 +885,7 @@ function balcony(b) {
     b.bar('#17181a', [0.866, 1.43, 0.98], [0.866, 1.43, 1.1], 0.009)
     for (const z of [0.98, 1.1]) b.bar('#17181a', [0.845, 1.43, z], [0.866, 1.43, z], 0.009)
     b.solid(0.49, 0.54, 0.93, 1.48)
-  })
+  }))
   b.item('camp-chair', { room, name: 'Camp chair' }, () => {
     b.at(1.36, 0, 1.13, -0.16, () => {
       campChair(b)
@@ -893,8 +893,8 @@ function balcony(b) {
     })
   })
   b.item('camp-chair-folded', { room, name: 'Folded camp chair' }, () => {
-    b.at(0.8, 0, 0.46, PI, () => foldedCampChair(b))
-    b.solid(0.53, 0.41, 1.07, 0.52)
+    b.at(0.8, 0, 0.389, PI, () => foldedCampChair(b))
+    b.solid(0.53, 0.34, 1.07, 0.45)
   })
   // Boxed-in beams under the ceiling, above the brick.
   b.item('balcony-beams', { room, quiet: true }, () => {
