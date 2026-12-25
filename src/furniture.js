@@ -819,42 +819,48 @@ function sling(b, mat, profile, half) {
 
 const CANVAS = '#34363b'
 const FRAME = '#27292d'
-// Half the distance between the side frames.
-const CHAIR_HALF = 0.22
-
-// Folding camp chair with wooden armrests; faces -z.
-function campChair(b) {
-  const w = CHAIR_HALF
-  sling(b, CANVAS, [[-0.27, 0.41], [-0.05, 0.345], [0.17, 0.32]], w - 0.015)
-  sling(b, CANVAS, [[0.18, 0.36], [0.27, 0.56], [0.33, 0.76]], w - 0.015)
-  for (const s of [-w, w]) {
-    b.bar(FRAME, [s, 0.415, -0.29], [s, 0.31, 0.2], 0.011)
-    b.bar(FRAME, [s, 0.31, 0.16], [s, 0.8, 0.345], 0.011)
-    b.bar(FRAME, [s, 0.57, 0.14], [s, 0.03, -0.27], 0.011)
-    b.bar(FRAME, [s, 0.41, -0.27], [s, 0.03, 0.29], 0.011)
-    b.bar(FRAME, [s, 0.57, -0.14], [s, 0.385, -0.2], 0.009)
-    soft(b, 'maple', [s - 0.02, 0.57, -0.23], [s + 0.02, 0.592, 0.24], 0.009)
-  }
-  tube(b, FRAME, [[-w, 0.8, 0.345], [-w * 0.6, 0.835, 0.375], [0, 0.845, 0.385], [w * 0.6, 0.835, 0.375], [w, 0.8, 0.345]])
-  tube(b, FRAME, [[-w, 0.415, -0.29], [-w * 0.6, 0.395, -0.3], [w * 0.6, 0.395, -0.3], [w, 0.415, -0.29]])
-  tube(b, FRAME, [[-w, 0.03, -0.27], [-w * 0.8, 0.013, -0.277], [w * 0.8, 0.013, -0.277], [w, 0.03, -0.27]])
-  tube(b, FRAME, [[-w, 0.03, 0.29], [-w * 0.8, 0.013, 0.297], [w * 0.8, 0.013, 0.297], [w, 0.03, 0.29]])
+// U-shaped tube: down one side from `top`, across at `foot`, up the other side. Ends are [z, y].
+function hoop(b, half, top, foot, corner = 0.07) {
+  const [dz, dy] = [top[0] - foot[0], top[1] - foot[1]]
+  const len = Math.hypot(dz, dy)
+  const up = (d) => [foot[0] + (dz * d) / len, foot[1] + (dy * d) / len]
+  const side = (s) => [[s * half, len], [s * half, corner * 1.6], [s * half, corner], [s * (half - corner * 0.3), corner * 0.3], [s * (half - corner), 0], [s * (half - corner * 1.6), 0]]
+    .map(([x, d]) => { const [z, y] = up(d); return [x, y, z] })
+  tube(b, FRAME, [...side(-1), ...side(1).reverse()], 0.01)
 }
 
-// The same chair folded flat and stood upright; its thickness runs along z.
-function foldedCampChair(b) {
-  const w = CHAIR_HALF
-  b.box(CANVAS, [-w + 0.015, 0.36, 0.035], [w - 0.015, 0.76, 0.045])
-  b.box(CANVAS, [-w + 0.015, 0.2, -0.012], [w - 0.015, 0.64, -0.002])
-  for (const s of [-w, w]) {
-    b.bar(FRAME, [s, 0.2, 0.04], [s, 0.8, 0.04], 0.011)
-    b.bar(FRAME, [s, 0.16, -0.007], [s, 0.66, -0.007], 0.011)
-    b.bar(FRAME, [s, 0.03, 0.02], [s, 0.6, -0.03], 0.011)
-    b.bar(FRAME, [s, 0.03, -0.03], [s, 0.6, 0.02], 0.011)
-    soft(b, 'maple', [s - 0.02, 0.27, -0.066], [s + 0.02, 0.73, -0.044], 0.009)
+// Folding camp chair, 55 x 54 x 81 cm with the seat at 39 cm; faces -z.
+function campChair(b) {
+  sling(b, CANVAS, [[-0.247, 0.396], [-0.08, 0.38], [0.12, 0.376]], 0.225)
+  sling(b, CANVAS, [[0.15, 0.4], [0.19, 0.55], [0.243, 0.735]], 0.2)
+  b.quad('campPrint', [0.075, 0.655, 0.2135], [-0.15, 0, 0], [0, 0.0378, 0.0108], { unit: true })
+  hoop(b, 0.245, [-0.045, 0.478], [-0.222, 0.011])
+  hoop(b, 0.23, [0.14, 0.375], [0.249, 0.011])
+  // Seat rails close into a loop behind the seat; the front bar bows down.
+  hoop(b, 0.235, [-0.25, 0.386], [0.2, 0.362], 0.05)
+  tube(b, FRAME, [[-0.235, 0.386, -0.247], [-0.14, 0.362, -0.253], [0, 0.35, -0.255], [0.14, 0.362, -0.253], [0.235, 0.386, -0.247]], 0.01)
+  tube(b, FRAME, [[-0.21, 0.768, 0.253], [-0.13, 0.785, 0.259], [0, 0.803, 0.265], [0.13, 0.785, 0.259], [0.21, 0.768, 0.253]], 0.01)
+  for (const s of [-1, 1]) {
+    b.bar(FRAME, [s * 0.21, 0.37, 0.14], [s * 0.21, 0.778, 0.256], 0.011)
+    b.bar(FRAME, [s * 0.252, 0.478, 0.075], [s * 0.24, 0.36, 0.14], 0.009)
+    b.box(FRAME, [s * 0.25 - 0.009, 0.468, -0.055], [s * 0.25 + 0.009, 0.484, 0.18])
+    soft(b, 'maple', [s * 0.26 - 0.015, 0.484, -0.078], [s * 0.26 + 0.015, 0.498, 0.202], 0.006)
   }
-  tube(b, FRAME, [[-w, 0.8, 0.04], [-w * 0.6, 0.835, 0.045], [w * 0.6, 0.835, 0.045], [w, 0.8, 0.04]])
-  for (const z of [0.02, -0.03]) tube(b, FRAME, [[-w, 0.03, z], [-w * 0.8, 0.012, z], [w * 0.8, 0.012, z], [w, 0.03, z]])
+}
+
+// The same chair folded: 53 x 73 x 7.5 cm, standing upright with its thickness along z.
+function foldedCampChair(b) {
+  b.box(CANVAS, [-0.2, 0.3, 0.012], [0.2, 0.65, 0.02])
+  b.box(CANVAS, [-0.225, 0.24, -0.014], [0.225, 0.62, -0.006])
+  hoop(b, 0.245, [-0.028, 0.6], [-0.022, 0.011])
+  hoop(b, 0.23, [0.004, 0.5], [0.004, 0.09])
+  hoop(b, 0.235, [-0.01, 0.64], [-0.01, 0.185], 0.05)
+  tube(b, FRAME, [[-0.21, 0.688, 0.016], [-0.13, 0.704, 0.016], [0, 0.72, 0.016], [0.13, 0.704, 0.016], [0.21, 0.688, 0.016]], 0.01)
+  for (const s of [-1, 1]) {
+    b.bar(FRAME, [s * 0.21, 0.27, 0.016], [s * 0.21, 0.698, 0.016], 0.011)
+    b.box(FRAME, [s * 0.25 - 0.007, 0.33, -0.034], [s * 0.25 + 0.007, 0.59, -0.02])
+    soft(b, 'maple', [s * 0.25 - 0.015, 0.32, -0.048], [s * 0.25 + 0.015, 0.6, -0.034], 0.006)
+  }
 }
 
 function balcony(b) {
@@ -881,14 +887,14 @@ function balcony(b) {
     b.solid(0.49, 0.54, 0.93, 1.48)
   })
   b.item('camp-chair', { room, name: 'Camp chair' }, () => {
-    b.at(1.36, 0, 1.08, -0.16, () => {
+    b.at(1.36, 0, 1.13, -0.16, () => {
       campChair(b)
-      b.solid(-0.23, -0.27, 0.23, 0.32)
+      b.solid(-0.27, -0.27, 0.27, 0.27)
     })
   })
   b.item('camp-chair-folded', { room, name: 'Folded camp chair' }, () => {
-    b.at(0.84, 0, 0.46, PI, () => foldedCampChair(b))
-    b.solid(0.6, 0.38, 1.07, 0.54)
+    b.at(0.8, 0, 0.46, PI, () => foldedCampChair(b))
+    b.solid(0.53, 0.41, 1.07, 0.52)
   })
   // Boxed-in beams under the ceiling, above the brick.
   b.item('balcony-beams', { room, quiet: true }, () => {
