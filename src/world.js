@@ -95,14 +95,15 @@ export async function createWorld(renderer, scene) {
   let choice = 'empty'
   let microwave = 'Black'
   let set = null
-  // Doors and drawers of the set: item → how far open it is and should be.
+  // Doors and drawers of the set and of the fridge: item → how far open it is and should be.
   const fronts = new Map()
+  const addFront = ({ id, meta, holder }) => { if (meta.move) fronts.set(id, { ...meta.move, holder, value: 0, target: 0 }) }
+  for (const item of items.values()) addFront(item)
   function mountKitchen(id, source) {
     if ((set?.id ?? 'empty') === id) return
     if (set) {
       root.remove(set.group)
-      fronts.clear()
-      for (const { item, mesh } of set.parts) { mesh.geometry.dispose(); items.delete(item) }
+      for (const { item, mesh } of set.parts) { mesh.geometry.dispose(); items.delete(item); fronts.delete(item) }
       set = null
     }
     if (id === 'empty') return
@@ -113,7 +114,7 @@ export async function createWorld(renderer, scene) {
     for (const { item: name } of set.parts) {
       const item = items.get(name)
       item.drop = { at: now + 160 * (item.meta.wave ?? 0) }
-      if (item.meta.move) fronts.set(name, { ...item.meta.move, holder: item.holder, value: 0, target: 0 })
+      addFront(item)
     }
   }
 

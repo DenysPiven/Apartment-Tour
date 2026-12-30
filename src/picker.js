@@ -92,7 +92,7 @@ export function createPicker({ world, camera, onOpen, onClose }) {
     get open() { return open },
     get height() { return open ? panel.offsetHeight : 0 },
     // Parts of the wall that open the chooser when tapped. Cabinets open their own doors instead.
-    owns: (item, point) => world.stage === LAST && !['set-base', 'set-uppers', 'set-tall', 'set-bar', 'set-cornice'].includes(item)
+    owns: (item, point) => world.stage === LAST && !['set-base', 'set-uppers', 'set-tall', 'set-cornice'].includes(item)
       && (item.startsWith('set-') || (point.x > 9.3 && point.z > 0.5 && point.z < 3.52)),
     layout(width, height, visible) {
       const show = visible && !open && world.stage === LAST

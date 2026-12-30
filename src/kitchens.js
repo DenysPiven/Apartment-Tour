@@ -26,20 +26,20 @@ export const KITCHENS = [
     base: '#f2f1ee', handle: 'none', metal: STEEL, hoodColor: '#ecebe7', top: 'stoneTop', grid: true, hob: 'black', high: true, led: true,
   },
   {
-    id: 'showroom-oak', name: 'White, oak and black tile', note: 'From the showroom photo. Oven and microwave in a tall unit.',
-    base: '#f3f3f2', handle: 'bar', metal: '#3a3b3e', tap: STEEL, top: 'sonoma', splash: 'subway', hob: 'black', tall: true,
+    id: 'showroom-oak', name: 'White and oak', note: 'From the showroom photo. Oven and microwave in a tall unit.',
+    base: '#f3f3f2', handle: 'bar', metal: '#3a3b3e', tap: STEEL, top: 'sonoma', hob: 'black', tall: true,
   },
   {
-    id: 'showroom-frame', name: 'White frames, graphite wall', note: 'From the showroom photo. Glazed doors with bars, white hob.',
-    base: '#f1f1ef', door: 'frame', handle: 'bow', metal: BLACK, top: 'sonoma', splash: '#4c4b4a', hob: 'white', grid: true, crown: true,
+    id: 'showroom-frame', name: 'White frames and oak', note: 'From the showroom photo. Glazed doors with bars, white hob.',
+    base: '#f1f1ef', door: 'frame', handle: 'bow', metal: BLACK, top: 'sonoma', hob: 'white', grid: true, crown: true,
   },
   {
     id: 'renewed', name: 'The old one, made new', note: 'Same dark wood and layout, with a built-in oven and dishwasher.',
     base: 'mahogany', door: 'arch', handle: 'bow', metal: BRASS, top: 'quartz', hob: 'gas', led: true, crown: true,
   },
   {
-    id: 'concept', name: 'White and walnut', note: 'From the concept picture. Walnut worktop and wall, light under the cabinets.',
-    base: '#e4e2de', handle: 'lip', metal: STEEL, top: 'walnut', splash: 'walnut', cooker: 'steel', hood: 'slant', led: true,
+    id: 'concept', name: 'White and walnut', note: 'From the concept picture. Walnut worktop, light under the cabinets.',
+    base: '#e4e2de', handle: 'lip', metal: STEEL, top: 'walnut', cooker: 'steel', hood: 'slant', led: true,
   },
   {
     id: 'graphite', name: 'Graphite and oak', note: 'Dark below, warm wood above, light under the cabinets.',
@@ -62,13 +62,8 @@ export const KITCHENS = [
     base: '#35373a', handle: 'lip', metal: BRASS, top: 'walnut', hob: 'gas', open: true, tall: true,
   },
   {
-    id: 'bar', name: 'Bar by the window', note: 'The worktop turns under the window. Two stools and a pantry replace the table.',
-    base: '#b9afa1', upper: 'walnut', handle: 'none', metal: BLACK, top: 'quartz', hob: 'black', led: true, bar: true,
-    hides: ['dining-table', 'dining-chairs'],
-  },
-  {
     id: 'mint', name: 'Mint', note: 'From the photo: mint wood, long rails, frosted lift-up doors.',
-    base: 'mint', handle: 'long', metal: STEEL, top: 'travertine', splash: 'travertine', hob: 'black', frosted: true,
+    base: 'mint', handle: 'long', metal: STEEL, top: 'travertine', hob: 'black', frosted: true,
   },
   { id: 'old', name: 'The old kitchen', note: 'As it was until 2026, for comparison.', hides: ['kitchen-backsplash'], build: oldKitchen },
 ]
@@ -76,7 +71,7 @@ export const KITCHENS = [
 const kitchenOf = (id) => KITCHENS.find((k) => k.id === id)
 // Cabinets up to the ceiling need the cornice cut away behind them.
 const toCeiling = (S) => Boolean(S.mezzanine || S.high)
-export const hiddenBy = (id) => new Set([...(kitchenOf(id).hides ?? []), ...(toCeiling(kitchenOf(id)) ? ['cornice-kitchen'] : []), ...(kitchenOf(id).splash ? ['kitchen-backsplash'] : [])])
+export const hiddenBy = (id) => new Set([...(kitchenOf(id).hides ?? []), ...(toCeiling(kitchenOf(id)) ? ['cornice-kitchen'] : [])])
 
 // Base vertices whose light depends on the chosen set. The limits keep clear of every vertex row.
 export const inKitchen = (x, y, z) => x > 7.463 && x < 10.2 && z > 0.1 && z < 3.627
@@ -344,14 +339,6 @@ function worktop(b, mat, z0, z1, hole, t = 0.038, gap = null) {
   piece(x0, WALL, h3, z1)
 }
 
-function splashback(b, mat) {
-  const y1 = SHELF + 0.01
-  b.quad(mat, [9.941, TOP, 0.5], [0, 0, 3.01], [0, y1 - TOP, 0], { step: 0.1 })
-  b.quad(mat, [9.95, TOP, 3.502], [-0.6, 0, 0], [0, y1 - TOP, 0], { step: 0.1 })
-  b.quad(mat, [9.5, TOP, 0.501], [0.44, 0, 0], [0, y1 - TOP, 0], { step: 0.1 })
-  b.quad('#eceae3', [9.941, 0.03, 0.5], [0, 0, 3.01], [0, TOP - 0.03, 0], { step: 0.2 })
-}
-
 function outlet(b, z, n = 4) {
   b.at(9.937, 1.08, z, -PI / 2, () => {
     b.box('#f6f6f3', [-0.04 * n, -0.04, 0], [0.04 * n, 0.04, 0.009])
@@ -376,6 +363,8 @@ function moving(b, hinge, x, y0, y1, z0, z1, wave, fn) {
 }
 const door = (b, S, mat, x, y0, y1, z0, z1, place, hinge, wave, options) => moving(b, hinge, x, y0, y1, z0, z1, wave, () => front(b, S, mat, x, y0, y1, z0, z1, place, options))
 
+const isDark = (mat) => (mat[0] === '#' ? new THREE.Color(mat).getHSL({}, THREE.SRGBColorSpace).l < 0.35 : ['mahogany', 'walnut', 'wenge'].includes(mat))
+
 // Open box behind a front: sides, floor, back and a dark line around the edge.
 function hollow(b, mat, x, back, y0, y1, z0, z1, { lid = true, inner = INSIDE, shelves = [] } = {}) {
   const t = 0.016
@@ -386,7 +375,7 @@ function hollow(b, mat, x, back, y0, y1, z0, z1, { lid = true, inner = INSIDE, s
   if (lid) box(b, mat, f, y1 - t, z0 + t, back, y1, z1 - t)
   box(b, inner, back - 0.012, y0 + t, z0 + t, back - 0.002, y1 - (lid ? t : 0), z1 - t)
   for (const y of shelves) box(b, inner, f + 0.02, y, z0 + t, back - 0.012, y + 0.014, z1 - t)
-  for (const [a, c, d, e] of [[y0, y1, z0, z0 + t], [y0, y1, z1 - t, z1], [y0, y0 + t, z0 + t, z1 - t], [y1 - t, y1, z0 + t, z1 - t]]) box(b, inner === INSIDE ? '#8f8d88' : '#141414', x + 0.0205, a, d, f, c, e, { skip: 'e' })
+  for (const [a, c, d, e] of [[y0, y1, z0, z0 + t], [y0, y1, z1 - t, z1], [y0, y0 + t, z0 + t, z1 - t], [y1 - t, y1, z0 + t, z1 - t]]) box(b, inner === INSIDE && !isDark(mat) ? '#8f8d88' : '#141414', x + 0.0205, a, d, f, c, e, { skip: 'e' })
 }
 
 function drawer(b, S, mat, y0, y1, z0, z1, load) {
@@ -487,14 +476,17 @@ function ovenUnit(b, S, x, y0, y1, z0, z1) {
 }
 
 // Upper cabinet at the window: the gas meter and the riser run through it, so its shelves stop in front of them.
-function pipeUnit(b, S, mat, z0, z1, y1, place) {
-  hollow(b, mat, UPPER, WALL - 0.004, SHELF, y1, z0, z1)
+function pipeUnit(b, S, mat, z0, z1, y0, y1, place) {
+  hollow(b, mat, UPPER, WALL - 0.004, y0, y1, z0, z1)
   const n = Math.floor((z1 - z0 - 0.06) / 0.09)
-  for (const [i, y] of [1.7, 1.95].entries()) {
+  for (const [i, y] of (y1 > 2.3 ? [1.7, 1.95, 2.2] : [1.7, 1.95]).entries()) {
     box(b, INSIDE, UPPER + 0.043, y, z0 + 0.016, 9.8, y + 0.014, z1 - 0.016)
     for (let k = 0; k < n; k++) b.cyl(['#c9a272', '#7a4a32', '#9fae7a'][(i + k) % 3], 9.73, y + 0.014, z0 + 0.075 + k * 0.09, 0.034, 0.1 + 0.02 * ((i + k) % 2), { sides: 16 })
   }
-  door(b, S, mat, UPPER, SHELF, y1, z0, z1, place, 'z0', 2)
+  // The door swings under the cornice of the window wall, a fixed strip closes the rest.
+  const top = Math.min(y1, 2.44)
+  door(b, S, mat, UPPER, y0, top, z0, z1, place, 'z0', 2)
+  if (top < y1) box(b, mat, UPPER, top, z0, UPPER + 0.02, y1, z1)
 }
 
 // Foil duct through the given points, with ribs.
@@ -555,12 +547,6 @@ function modernKitchen(b, S) {
     { label: 'Microwave', point: S.tall ? [FRONT, 1.55, 3.19] : [9.5, 1.0, 3.17] },
     { label: S.open ? 'Open shelves' : 'Glass shelves', point: [UPPER, 1.95, S.tall ? 2.59 : 3.09] },
   ]
-
-  if (S.splash) b.item('set-splash', { room }, () => {
-    splashback(b, S.splash)
-    outlet(b, 1.82)
-    outlet(b, 3.03)
-  })
 
   b.item('set-base', { room, wave: 0 }, () => {
     // Without handles a recessed dark channel under the worktop opens the fronts.
@@ -629,6 +615,11 @@ function modernKitchen(b, S) {
   })
 
   b.item('set-uppers', { room, wave: 2 }, () => {
+    const sideways = S.handle === 'bow' || S.handle === 'knob' || S.handle === 'long'
+    // The cabinet around the gas pipe lines up with its neighbours; next to open shelves, with the lowest of them.
+    const low = S.open ? 1.5 : SHELF
+    pipeUnit(b, S, upper, Z[0], Z[1], low, high, sideways ? 'right low' : 'bottom')
+    for (const [z0, z1] of S.tall ? [[0.496, Z[0]]] : [[0.496, Z[0]], [end, 3.514]]) box(b, upper, UPPER, low, z0, UPPER + 0.02, S.mezzanine ? CEILING : high, z1, UP)
     // Hood between the window and the shelves.
     if (S.open) {
       box(b, BLACK, 9.66, 1.62, (Z[1] + Z[2]) / 2 - 0.13, WALL, 2.45, (Z[1] + Z[2]) / 2 + 0.13)
@@ -640,8 +631,6 @@ function modernKitchen(b, S) {
       crockery(b, [1.53, 1.85, 2.17], 1.76, 2.83)
       return
     }
-    const sideways = S.handle === 'bow' || S.handle === 'knob' || S.handle === 'long'
-    pipeUnit(b, S, upper, Z[0], Z[1], high, sideways ? 'right low' : 'bottom')
     const slant = S.hood === 'slant'
     wallUnit(b, S, upper, Z[1], Z[2], slant ? 1.72 : 1.6, high, [[Z[1], Z[2], slant ? null : 'bottom', 'up']], { load: false })
     b.cyl('#b4b7b9', 9.79, slant ? 1.736 : 1.616, (Z[1] + Z[2]) / 2, 0.06, high - (slant ? 1.752 : 1.632), { sides: 18 })
@@ -662,23 +651,19 @@ function modernKitchen(b, S) {
       wallUnit(b, S, upper, z0, z1, SHELF, high, glass && S.frosted ? [[z0, z1, 'bottom', 'up']] : pair(z0, z1), { glass })
     })
     if (S.mezzanine) mezzanine(b, S, upper, high, Z)
-    // Strips that close the gaps to the walls.
-    for (const [z0, z1] of S.tall ? [[0.496, Z[0]]] : [[0.496, Z[0]], [end, 3.514]]) box(b, upper, UPPER, SHELF, z0, UPPER + 0.02, S.mezzanine ? CEILING : high, z1, UP)
     if (S.crown) {
-      box(b, upper, UPPER - 0.02, high, 0.504, WALL, high + 0.025, end)
-      box(b, upper, UPPER - 0.045, high + 0.025, 0.503, WALL, high + 0.05, end)
+      box(b, upper, UPPER - 0.02, high, 0.498, WALL, high + 0.025, end)
+      box(b, upper, UPPER - 0.045, high + 0.025, 0.498, WALL, high + 0.05, end)
     }
     if (S.led) for (const [z0, z1] of [[Z[0], Z[1]], [Z[2], end]]) box(b, 'lamp', 9.71, SHELF - 0.006, z0 + 0.04, 9.725, SHELF - 0.001, z1 - 0.04)
   })
 
-  if (S.bar) barCorner(b, S)
-
   b.item('set-things', { room, wave: 3 }, () => {
     // Chopping board, oil and a plant.
     b.geo('oak', new THREE.BoxGeometry(0.018, 0.32, 0.22, 1, 3, 2), { pos: [9.888, TOP + 0.158, 2.1], rot: [0, 0, -0.16] })
-    b.cyl('#4f5a22', 9.84, TOP, 1.57, 0.028, 0.16, { sides: 16 })
-    b.cyl('#4f5a22', 9.84, TOP + 0.16, 1.57, 0.026, 0.04, { top: 0.011, sides: 16 })
-    b.cyl('#c8a25c', 9.84, TOP + 0.2, 1.57, 0.012, 0.03, { sides: 12 })
+    b.cyl('#4f5a22', 9.84, TOP, Z[2] + 0.08, 0.028, 0.16, { sides: 16 })
+    b.cyl('#4f5a22', 9.84, TOP + 0.16, Z[2] + 0.08, 0.026, 0.04, { top: 0.011, sides: 16 })
+    b.cyl('#c8a25c', 9.84, TOP + 0.2, Z[2] + 0.08, 0.012, 0.03, { sides: 12 })
     if (!S.tall) {
       microwave(b, 9.5, TOP + 0.012, 1.13, 2.95, 3.43, null, 0.36)
       for (const z of [3.05, 3.16]) cup(b, 9.68, 1.13, z)
@@ -688,72 +673,44 @@ function modernKitchen(b, S) {
   return pins
 }
 
-// Worktop along the window for two, and a pantry next to the fridge.
-function barCorner(b, S) {
-  b.item('set-bar', { room: 'kitchen' }, () => {
-    box(b, S.top, 8.36, TOP - 0.025, 0.565, 9.345, TOP, 0.98)
-    box(b, S.upper, 8.36, 0, 0.64, 8.39, TOP - 0.025, 0.96)
-    b.solid(8.36, 0.5, 9.36, 0.98)
-    plant(b, 8.5, TOP, 0.7, 0.9)
-    // The pantry faces east, so it is built in a mirrored frame.
-    b.at(7.56, 0, 1.24, PI, () => {
-      const x = -0.58
-      hollow(b, S.base, x, 0, 0.08, 2.0, -0.6, 0, { shelves: [0.45, 0.8, 1.15, 1.5, 1.78] })
-      box(b, '#2a2a2b', x + 0.06, 0, -0.6, x + 0.075, 0.08, 0)
-      for (const [i, y] of [0.464, 0.814, 1.164, 1.514].entries()) for (let k = 0; k < 5; k++) b.cyl(['#c9a272', '#d8c9a4', '#7a4a32', '#9fae7a'][(i + k) % 4], x + 0.16, y, -0.52 + k * 0.11, 0.042, 0.12 + 0.03 * ((i + k) % 3), { sides: 16 })
-      door(b, S, S.upper, x, 0.08, 2.0, -0.6, -0.3, null, 'z0', 1)
-      door(b, S, S.upper, x, 0.08, 2.0, -0.3, 0, null, 'z1', 1)
-      b.solid(x, -0.6, 0, 0)
-    })
-  })
-  b.item('bar-stools', { room: 'kitchen' }, () => {
-    for (const x of [8.62, 9.06]) b.at(x, 0, 1.13, 0, () => {
-      b.cyl(S.upper, 0, 0.6, 0, 0.17, 0.035, { sides: 28 })
-      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.bar(BLACK, [sx * 0.1, 0.6, sz * 0.1], [sx * 0.15, 0, sz * 0.15], 0.01, 8)
-      b.geo(BLACK, new THREE.TorusGeometry(0.178, 0.007, 6, 28), { pos: [0, 0.22, 0], rot: [PI / 2, 0, 0] })
-      b.solid(-0.12, -0.12, 0.12, 0.12)
-    })
-  })
-}
-
 // The old set from the photos: dark arched doors with porcelain handles, a white cooker, a steel sink and glazed cabinets.
 export function oldKitchenParts(b) {
   const S = { door: 'arch', handle: 'bow', metal: '#e6dcc6' }
   const W = 'mahogany'
   // From the right: 80, 60, 60, the cooker in 50 and about 45 up to the window.
-  const units = [[0.512, 0.98, 9.85], [1.49, 2.09, 9.93], [2.09, 2.69, 9.93], [2.69, 3.49, 9.93]]
+  const units = [[0.498, 0.98, 9.85], [1.49, 2.09, 9.93], [2.09, 2.69, 9.93], [2.69, 3.51, 9.93]]
   b.quad('beigeTile', [9.941, TOP, 0.5], [0, 0, 3.01], [0, 0.62, 0], { step: 0.1 })
   for (const [z0, z1, back] of units) {
     box(b, W, FRONT + 0.022, 0.08, z0, back, 0.812, z1, { skip: 't' })
     box(b, '#1c0a05', FRONT + 0.0205, 0.082, z0 + 0.002, FRONT + 0.022, 0.81, z1 - 0.002)
     box(b, W, FRONT + 0.05, 0, z0, FRONT + 0.065, 0.08, z1)
   }
-  front(b, S, W, FRONT, 0.66, 0.81, 0.512, 0.98, 'top')
-  front(b, S, W, FRONT, 0.08, 0.66, 0.512, 0.98, 'right')
+  front(b, S, W, FRONT, 0.66, 0.81, 0.498, 0.98, 'top')
+  front(b, S, W, FRONT, 0.08, 0.66, 0.498, 0.98, 'right')
   for (const [z0, z1] of [[1.49, 2.09], [2.09, 2.69]]) {
     const m = (z0 + z1) / 2
     front(b, S, W, FRONT, 0.08, 0.81, z0, m, 'right')
     front(b, S, W, FRONT, 0.08, 0.81, m, z1, 'left')
   }
-  const m = (2.69 + 3.49) / 2
-  for (const [z0, z1, place] of [[2.69, m, 'right'], [m, 3.49, 'left']]) {
+  const m = (2.69 + 3.51) / 2
+  for (const [z0, z1, place] of [[2.69, m, 'right'], [m, 3.51, 'left']]) {
     front(b, S, W, FRONT, 0.66, 0.81, z0, z1, 'top')
     front(b, S, W, FRONT, 0.08, 0.66, z0, z1, place)
   }
   cooker(b, 0.985, 1.485, 'white')
   // Worktop, with the steel sink and its draining board let in.
   const hole = [9.48, 9.8, 2.13, 2.47]
-  box(b, 'oldTop', 9.345, TOP - 0.03, 0.512, 9.85, TOP, 0.8)
+  box(b, 'oldTop', 9.345, TOP - 0.03, 0.498, 9.85, TOP, 0.8)
   box(b, 'oldTop', 9.345, TOP - 0.03, 0.8, WALL, TOP, 0.98)
   box(b, 'oldTop', 9.345, TOP - 0.03, 1.49, WALL, TOP, 2.07)
-  box(b, 'oldTop', 9.345, TOP - 0.03, 2.69, WALL, TOP, 3.49)
-  for (const [z0, z1] of [[1.49, 2.07], [2.69, 3.49]]) box(b, 'oldTop', WALL - 0.02, TOP, z0, WALL, TOP + 0.03, z1)
+  box(b, 'oldTop', 9.345, TOP - 0.03, 2.69, WALL, TOP, 3.51)
+  for (const [z0, z1] of [[1.49, 2.07], [2.69, 3.51]]) box(b, 'oldTop', WALL - 0.02, TOP, z0, WALL, TOP + 0.03, z1)
   for (const [x0, x1, z0, z1] of [[9.345, hole[0], 2.07, 2.69], [hole[1], WALL, 2.07, 2.69], [hole[0], hole[1], 2.07, hole[2]], [hole[0], hole[1], hole[3], 2.69]]) box(b, '#a4a9ac', x0, TOP - 0.03, z0, x1, TOP + 0.004, z1)
   basin(b, '#969b9e', hole, 0.15)
   for (let i = 0; i < 6; i++) box(b, '#83888b', 9.5, TOP + 0.004, 2.52 + i * 0.024, 9.8, TOP + 0.006, 2.528 + i * 0.024)
   tap(b, 9.86, 2.35, STEEL, 0.2)
-  // Upper row: a narrow cabinet by the pipe, a short one above the hood, two pairs of doors and the glazed pair.
-  closed(b, S, W, 0.8, 0.99, SHELF, 2.2, null)
+  // Upper row: a cabinet that hides the pipes up to the window wall, a short one above the hood, two pairs of doors and the glazed pair.
+  closed(b, S, W, 0.498, 0.99, SHELF, 2.2, 'right low')
   closed(b, S, W, 0.99, 1.49, 1.85, 2.2, 'bottom')
   slantHood(b, 1.72, 0.995, 1.485, '#33201c')
   for (const [z0, z1] of [[1.49, 2.09], [2.09, 2.69]]) {
@@ -761,7 +718,7 @@ export function oldKitchenParts(b) {
     closed(b, S, W, z0, c, SHELF, 2.2, 'right low')
     closed(b, S, W, c, z1, SHELF, 2.2, 'left low')
   }
-  glazed(b, S, W, 2.69, 3.49, 2.2)
+  glazed(b, S, W, 2.69, 3.51, 2.2)
   // Foil duct from the hood to the vent.
   b.bar('#b4b7b9', [9.78, 2.2, 1.24], [9.78, 2.27, 1.3], 0.055, 14)
   b.bar('#b4b7b9', [9.78, 2.27, 1.3], [9.82, 2.27, 2.4], 0.055, 14)

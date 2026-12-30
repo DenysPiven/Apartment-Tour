@@ -43,7 +43,7 @@ function load(job) {
   let cursor = 0
   for (const p of parts) {
     pos.set(p.position, cursor * 3)
-    nor.set(p.normal, cursor * 3)
+    nor.set(p.facing ?? p.normal, cursor * 3)
     smp.set(p.sample, cursor * 3)
     const c = new THREE.Color(ALBEDO[isSlot(p.mat) ? finishAt(p.mat, stage) : p.mat] ?? '#777777')
     for (let i = 0; i < p.position.length / 3; i++) {

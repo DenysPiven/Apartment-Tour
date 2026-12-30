@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { gamesTop, collectionTop, comicRow, blueBooks, artStack } from './props.js'
 import { BLIND } from './plan.js'
+import { buildFridge } from './fridge.js'
 
 const PI = Math.PI
 const soft = (b, mat, a, c, r = 0.05, rot, tess = 0.16) => {
@@ -169,14 +170,7 @@ function kitchen(b) {
     b.bar('#e8e6dd', [7.62, 0, 0.56], [7.62, 2.5, 0.56], 0.02, 12)
     radiator(b, 8.35, 9.2, 0.52, 0.62)
   })
-  b.item('fridge', { room, name: 'Fridge' }, () => {
-    b.box('steel', [7.58, 0.03, 0.62], [8.2, 2.0, 1.22], { step: 0.12 })
-    b.box('steel', [8.2, 0.05, 0.625], [8.24, 0.74, 1.215], { step: 0.12 })
-    b.box('steel', [8.2, 0.755, 0.625], [8.24, 2.0, 1.215], { step: 0.12 })
-    const magnets = [['#e6c235', 7.95, 1.76], ['#f0efe9', 7.86, 1.74], ['#d0562e', 7.99, 1.6], ['#5e9c48', 7.88, 1.58], ['#c23b3b', 7.94, 1.51], ['#e8e4d8', 7.68, 1.5], ['#e8e4d8', 7.67, 1.38], ['#97c23c', 7.67, 1.22]]
-    for (const [c, x, y] of magnets) b.box(c, [x, y, 1.22], [x + 0.07, y + 0.05, 1.226])
-    b.solid(7.55, 0.5, 8.24, 1.22)
-  })
+  buildFridge(b, room)
   b.item('dining-table', { room, name: 'Dining table' }, () => {
     for (const x of [7.66, 8.32]) for (const z of [1.78, 2.82]) b.box('#e9e8e3', [x, 0, z], [x + 0.055, 0.71, z + 0.055])
     b.box('#e9e8e3', [7.64, 0.62, 1.76], [8.4, 0.72, 2.9])
