@@ -7,7 +7,8 @@ const MICROWAVE_KEY = 'microwave'
 const read = (key) => { try { return localStorage.getItem(key) } catch { return null /* private mode */ } }
 const write = (key, value) => { try { localStorage.setItem(key, value) } catch { /* private mode */ } }
 const $ = (id) => document.getElementById(id)
-const MARK = new THREE.Vector3(9.55, 1.3, 2.1)
+// On the free wall to the right of the kitchen, between the door and the tiles.
+const MARK = new THREE.Vector3(8.95, 1.5, 3.5)
 
 // Kitchen chooser: a marker on the wall, a strip of sets at the bottom and labels on the built-in appliances.
 export function createPicker({ world, camera, onOpen, onClose }) {
@@ -97,15 +98,12 @@ export function createPicker({ world, camera, onOpen, onClose }) {
       const show = visible && !open && world.stage === LAST
       marker.hidden = !show
       if (show) {
-        // The marker sticks to the wall and slides along the screen edge when the wall is out of view.
+        // The marker is fixed to its place on the wall and leaves the screen together with it.
         v.copy(MARK).applyMatrix4(camera.matrixWorldInverse)
-        const behind = v.z > -0.05
-        const side = Math.sign(v.x) || 1
+        const ahead = v.z < -0.05
         v.copy(MARK).project(camera)
-        const half = marker.offsetWidth / 2 + 12
-        const x = behind ? (side > 0 ? width : 0) : ((v.x + 1) / 2) * width
-        const y = behind ? height * 0.45 : ((1 - v.y) / 2) * height
-        marker.style.transform = `translate(${Math.max(half, Math.min(width - half, x))}px, ${Math.max(130, Math.min(height * 0.6, y))}px) translate(-50%, -50%)`
+        marker.style.visibility = ahead && Math.abs(v.x) < 1.5 && Math.abs(v.y) < 1.2 ? 'visible' : 'hidden'
+        marker.style.transform = `translate(${((v.x + 1) / 2) * width}px, ${((1 - v.y) / 2) * height}px) translate(-50%, -50%)`
       }
       if (!open) return
       const placed = []
