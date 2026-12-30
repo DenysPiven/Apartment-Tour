@@ -97,7 +97,7 @@ export class Builder {
     }
   }
 
-  // Axis-aligned box in local space. Texture grain follows the longer edge of each face.
+  // Axis-aligned box in local space. Texture grain follows the longer edge of each face, or runs upwards with grain 'up'.
   box(mat, a, b, { skip = '', step = 0.14, grain = true } = {}) {
     const [x0, y0, z0] = a
     const [x1, y1, z1] = b
@@ -106,7 +106,7 @@ export class Builder {
     const d = z1 - z0
     const offset = [this.random() * 3, this.random() * 3]
     const face = (id, o, u, v, lu, lv) => {
-      if (!skip.includes(id)) this.quad(mat, o, u, v, { step, swap: grain && lv > lu, offset })
+      if (!skip.includes(id)) this.quad(mat, o, u, v, { step, swap: grain === 'up' ? !'tb'.includes(id) || lv > lu : grain && lv > lu, offset })
     }
     face('s', [x0, y0, z1], [w, 0, 0], [0, h, 0], w, h)
     face('n', [x1, y0, z0], [-w, 0, 0], [0, h, 0], w, h)

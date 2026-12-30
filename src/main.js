@@ -5,6 +5,7 @@ import { ROOMS, HEIGHT, SEATS } from './plan.js'
 import { createWorld } from './world.js'
 import { Walker } from './walker.js'
 import { createStory } from './story.js'
+import { createPicker } from './picker.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('view')
@@ -83,9 +84,16 @@ function topPose() {
   return { position, quaternion: probe.quaternion }
 }
 
+function closeRoof() {
+  world.setTopView(false)
+  renderer.toneMappingExposure = 1
+  cap.visible = false
+}
+
 export function setMode(next) {
   if (next === mode) return
   stopTour()
+  picker.toggle(false)
   sticks.forEach(dropStick)
   walkTo = null
   seat = null
@@ -103,12 +111,13 @@ export function setMode(next) {
     cap.visible = true
     fly(topPose(), 1.1, () => { orbit.target.copy(CENTER); orbit.enabled = true })
   } else {
-    fly(walkPose(), 1.1, () => { world.setTopView(false); renderer.toneMappingExposure = 1; cap.visible = false })
+    fly(walkPose(), 1.1, closeRoof)
   }
 }
 
 function teleport(id) {
   const [x, z, yaw] = ROOMS[id].spawn
+  picker.toggle(false)
   walkTo = null
   walker.place(x, z)
   look.yaw = yaw
@@ -139,7 +148,7 @@ const MOVES = { KeyW: [1, 0], KeyS: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] }
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey) return
   keys.add(e.code)
-  if (e.code === 'Escape') { toggleRooms(false); stopTour() }
+  if (e.code === 'Escape') { toggleRooms(false); stopTour(); picker.toggle(false) }
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
   if (e.code === 'Space' && !e.repeat) hop()
   fadeHint()
@@ -166,7 +175,7 @@ const stick = makeStick('stick')
 const gaze = makeStick('gaze')
 const sticks = [stick, gaze]
 const stickFor = (e) => {
-  if (e.pointerType !== 'touch' || e.clientY < innerHeight * 0.35) return null
+  if (e.pointerType !== 'touch' || picker.open || e.clientY < innerHeight * 0.35) return null
   const s = e.clientX < innerWidth * 0.5 ? stick : gaze
   return s.id === null && !(seat && s === stick) ? s : null
 }
@@ -259,6 +268,9 @@ function tap(e) {
   const id = hit.object.userData.item
   if (SEATS[id] && hit.distance < 3.5) return sitDown(SEATS[id], hit.point)
   const doorId = world.items.get(id)?.meta.door
+  if (hit.distance < 3.6 && world.toggleFront(id)) return
+  if (hit.distance < 3.6 && id?.startsWith('set-microwave')) return picker.nextMicrowave()
+  if (!doorId && hit.distance < 3.6 && picker.owns(id, hit.point)) return picker.toggle(true)
   if (doorId && hit.distance < 3.5) {
     const door = world.doors.get(doorId)
     door.target = door.target ? 0 : 1
@@ -332,6 +344,7 @@ function startTour() {
   if (seat) { seat = null; document.body.classList.remove('sitting') }
   if (mode === 'top') { setMode('walk') }
   toggleRooms(false)
+  picker.toggle(false)
   if (story.open) story.toggle()
   for (const id of TOUR_DOORS) { const d = world.doors.get(id); if (d) d.target = 1 }
   const points = TOUR.map(([x, z]) => new THREE.Vector3(x, EYE, z))
@@ -401,6 +414,28 @@ const story = createStory({
 })
 $('story-toggle').addEventListener('click', () => story.toggle())
 
+// Choosing a kitchen: step back to the doorway, from where the whole wall is in view.
+const picker = createPicker({
+  world, camera,
+  onOpen() {
+    stopTour()
+    sticks.forEach(dropStick)
+    walkTo = null
+    seat = null
+    document.body.classList.remove('sitting')
+    toggleRooms(false)
+    fadeHint()
+    // This flight may replace the one that leaves the top view.
+    closeRoof()
+    walker.place(8.05, 3.5)
+    look.yaw = innerWidth > innerHeight ? -0.95 : -0.88
+    look.pitch = -0.12
+    fly(walkPose(), 0.8)
+  },
+  // The set may have landed where the visitor stands.
+  onClose() { walker.place(walker.x, walker.z) },
+})
+
 let shift = 0
 function resize() {
   const [w, h] = [innerWidth, innerHeight]
@@ -455,7 +490,7 @@ function frame(now) {
   target.visible = mode === 'walk' && walkTo !== null
 
   // Slides the picture up so that the timeline panel does not cover it.
-  const goal = story.open ? (story.height - (mode === 'top' ? 60 : 0)) / 2 : 0
+  const goal = story.open ? (story.height - (mode === 'top' ? 60 : 0)) / 2 : picker.height / 2
   if (shift !== goal) {
     shift = Math.abs(goal - shift) < 0.5 ? goal : shift + (goal - shift) * Math.min(1, dt * 5)
     camera.setViewOffset(innerWidth, innerHeight, 0, shift, innerWidth, innerHeight)
@@ -485,10 +520,14 @@ function frame(now) {
   world.updateMirrors(camera, mode === 'walk' && !flight)
   world.tick(performance.now())
   renderer.render(scene, camera)
+  picker.layout(innerWidth, innerHeight, mode === 'walk' && room === 'kitchen' && !tour && !flight && !story.open)
   if (story.open) story.layout(innerWidth, innerHeight, mode === 'walk' ? room : null)
 }
 
-teleport('hall')
-if (import.meta.env.DEV) window.tour = { startTour, stopTour, walker, look, setMode, teleport, world, camera, renderer, scene, cap, topPose, story, resize }
+// Start in front of the kitchen wall while the kitchen is being chosen; the usual start is teleport('hall').
+teleport('kitchen')
+walker.place(8.05, 3.5)
+look.yaw = innerWidth > innerHeight ? -0.95 : -0.88
+if (import.meta.env.DEV) window.tour = { startTour, stopTour, walker, look, setMode, teleport, world, camera, renderer, scene, cap, topPose, story, picker, resize }
 renderer.setAnimationLoop(frame)
 requestAnimationFrame(() => $('loading').classList.add('done'))

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { soft, radiator, drape, wrinkle, games, lightSwitchOld } from './furniture.js'
+import { oldKitchenParts } from './kitchens.js'
 
 const PI = Math.PI
 const BOOKS = ['#7a2b24', '#2d4a63', '#c9b994', '#3d5a41', '#8a6a3a', '#1f2430', '#b8643a', '#d8d2c0']
@@ -122,34 +123,7 @@ function oldFlat(b) {
     b.solid(-0.24, -0.24, 0.24, 0.24)
   }))
 
-  b.item('old-kitchen', { room: 'kitchen', name: 'Old kitchen' }, () => {
-    const [xf, xw] = [9.37, 9.94]
-    b.quad('#d9c19a', [9.942, 0.85, 0.95], [0, 0, 2.3], [0, 0.6, 0])
-    // Cooker next to the window, then the counter with a sink.
-    b.box('#ecebe6', [xf, 0, 1.0], [xw, 0.85, 1.5])
-    b.box('#2a2a2b', [xf - 0.004, 0.2, 1.06], [xf, 0.56, 1.44])
-    b.box('#dcdbd6', [xw - 0.02, 0.85, 1.0], [xw, 1.15, 1.5])
-    for (const x of [9.5, 9.76]) for (const z of [1.13, 1.37]) b.geo('#1c1c1d', new THREE.TorusGeometry(0.075, 0.01, 8, 20), { pos: [x, 0.862, z], rot: [PI / 2, 0, 0] })
-    for (let i = 0; i < 4; i++) b.cyl('#f7f7f4', xf - 0.01, 0.72, 1.1 + i * 0.1, 0.018, 0.02, { rot: [0, 0, PI / 2] })
-    b.box('redwood', [xf + 0.03, 0, 1.52], [xw, 0.82, 3.46])
-    b.box('#b4793a', [xf, 0.82, 1.52], [xw, 0.86, 3.48])
-    b.box('redwood', [xf + 0.03, 0, 0.62], [xw, 0.82, 0.98])
-    b.box('#b4793a', [xf, 0.82, 0.62], [xw, 0.86, 1.0])
-    b.box('redwood', [9.62, 1.5, 0.62], [xw, 2.2, 1.0])
-    b.box('#b9bcbd', [9.44, 0.861, 2.3], [9.88, 0.866, 2.85])
-    b.box('#8d9193', [9.5, 0.866, 2.36], [9.78, 0.868, 2.64])
-    b.bar('#c3c6c8', [9.86, 0.86, 2.5], [9.86, 1.06, 2.5], 0.011)
-    b.bar('#c3c6c8', [9.86, 1.06, 2.5], [9.68, 1.04, 2.5], 0.009)
-    for (let i = 1; i < 5; i++) b.box('#35140a', [xf + 0.027, 0.04, 1.52 + i * 0.39], [xf + 0.03, 0.8, 1.525 + i * 0.39])
-    for (let i = 0; i < 5; i++) b.bar('#c9b27a', [xf + 0.015, 0.68, 1.71 + i * 0.39 - 0.04], [xf + 0.015, 0.68, 1.71 + i * 0.39 + 0.04], 0.006)
-    b.box('redwood', [9.62, 1.5, 1.52], [xw, 2.2, 3.46])
-    b.box('redwood', [9.62, 1.72, 1.0], [xw, 2.2, 1.5])
-    b.box('#5a2415', [9.5, 1.6, 1.0], [xw, 1.7, 1.5])
-    for (let i = 1; i < 5; i++) b.box('#35140a', [9.617, 1.52, 1.52 + i * 0.39], [9.62, 2.18, 1.525 + i * 0.39])
-    b.box('#f0efec', [9.5, 0.862, 2.92], [9.9, 1.1, 3.18])
-    b.box('#1e1f21', [9.496, 0.89, 2.94], [9.5, 1.07, 3.1])
-    b.solid(xf, 0.6, 9.95, 3.48)
-  })
+  b.item('old-kitchen', { room: 'kitchen', name: 'Old kitchen' }, () => oldKitchenParts(b))
   b.item('old-fridge', { room: 'kitchen', name: 'Old fridge' }, () => {
     // Door faces the window side of the kitchen.
     soft(b, '#eeede6', [7.6, 0.02, 0.64], [8.16, 1.45, 1.2], 0.03)

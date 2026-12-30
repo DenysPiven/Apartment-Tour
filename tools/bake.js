@@ -1,5 +1,6 @@
 // Precomputes soft lighting per vertex for every renovation stage: direct lamp light plus diffuse bounces.
-// Usage: node tools/bake.js [stage ...]   (all stages when none are given)
+// Usage: node tools/bake.js [stage | kitchen id | kitchens ...]   (everything when none are given)
+// A kitchen file holds the light of the base vertices inside the kitchen, then of the set itself.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -8,15 +9,29 @@ import * as THREE from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { buildScene, ALBEDO, NO_OCCLUDE } from '../src/scene.js'
 import { LIGHTS } from '../src/plan.js'
-import { STAGES, isPresent, isSlot, finishAt } from '../src/timeline.js'
+import { STAGES, LAST, isPresent, isSlot, finishAt } from '../src/timeline.js'
+import { KITCHENS, buildKitchen, hiddenBy, inKitchen, kitchenLights } from '../src/kitchens.js'
 
 const GATHER = Number(process.env.RAYS || 160)
 const DIRECT = 40
 const BOUNCES = 4
 
-const { parts } = buildScene()
+const base = buildScene().parts
+const sets = new Map(KITCHENS.filter((k) => k.id !== 'empty').map((k) => [k.id, buildKitchen(k.id).parts]))
+const size = (list) => list.reduce((n, p) => n + p.position.length / 3, 0)
+const partsOf = ({ kitchen }) => (kitchen ? [...base, ...sets.get(kitchen)] : base)
+const present = ({ stage, kitchen }) => {
+  const hidden = kitchen ? hiddenBy(kitchen) : new Set()
+  return (id) => isPresent(id, stage) && !hidden.has(id)
+}
 
-function load(stage) {
+// Light reaches the kitchen only from itself and from the hall behind its door; the rest need not be computed.
+const seesKitchen = (x, y, z) => inKitchen(x, y, z) || (x > 5 && x < 8.45 && z > 3.55 && z < 6.4)
+
+function load(job) {
+  const { stage } = job
+  const parts = partsOf(job)
+  const isShown = present(job)
   const total = parts.reduce((n, p) => n + p.position.length / 3, 0)
   const pos = new Float32Array(total * 3)
   const nor = new Float32Array(total * 3)
@@ -25,34 +40,36 @@ function load(stage) {
   const shown = new Uint8Array(total)
   const all = []
   const occ = []
-  let base = 0
+  let cursor = 0
   for (const p of parts) {
-    pos.set(p.position, base * 3)
-    nor.set(p.normal, base * 3)
-    smp.set(p.sample, base * 3)
+    pos.set(p.position, cursor * 3)
+    nor.set(p.normal, cursor * 3)
+    smp.set(p.sample, cursor * 3)
     const c = new THREE.Color(ALBEDO[isSlot(p.mat) ? finishAt(p.mat, stage) : p.mat] ?? '#777777')
     for (let i = 0; i < p.position.length / 3; i++) {
-      alb[(base + i) * 3] = p.tint[i * 3] * c.r
-      alb[(base + i) * 3 + 1] = p.tint[i * 3 + 1] * c.g
-      alb[(base + i) * 3 + 2] = p.tint[i * 3 + 2] * c.b
+      alb[(cursor + i) * 3] = p.tint[i * 3] * c.r
+      alb[(cursor + i) * 3 + 1] = p.tint[i * 3 + 1] * c.g
+      alb[(cursor + i) * 3 + 2] = p.tint[i * 3 + 2] * c.b
     }
-    const visible = isPresent(p.item, stage)
-    if (visible) shown.fill(1, base, base + p.position.length / 3)
+    const visible = isShown(p.item)
+    if (visible) {
+      for (let i = 0; i < p.position.length / 3; i++) shown[cursor + i] = !job.kitchen || seesKitchen(p.position[i * 3], p.position[i * 3 + 1], p.position[i * 3 + 2]) ? 1 : 0
+    }
     if (visible) for (const i of p.index) {
-      all.push(base + i)
-      if (!NO_OCCLUDE.has(p.mat)) occ.push(base + i)
+      all.push(cursor + i)
+      if (!NO_OCCLUDE.has(p.mat) && !p.moves) occ.push(cursor + i)
     }
-    base += p.position.length / 3
+    cursor += p.position.length / 3
   }
   return { total, pos, nor, smp, alb, all, occ, shown }
 }
 
 if (!isMainThread) {
   let pos, nor, smp, alb, shown, bvh, index, lights
-  const setup = (stage) => {
+  const setup = (job) => {
     let occ
-    lights = LIGHTS.filter((l) => !l.item || isPresent(l.item, stage))
-    ;({ pos, nor, smp, alb, occ, shown } = load(stage))
+    lights = LIGHTS.filter((l) => !l.item || isPresent(l.item, job.stage)).concat(job.kitchen ? kitchenLights(job.kitchen) : [])
+    ;({ pos, nor, smp, alb, occ, shown } = load(job))
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(occ), 1))
@@ -75,9 +92,9 @@ if (!isMainThread) {
     return h - Math.floor(h)
   }
   const golden = 0.61803398875
-  parentPort.on('message', ({ stage, pass, from, to }) => {
-    if (stage !== undefined) {
-      setup(stage)
+  parentPort.on('message', ({ job, pass, from, to }) => {
+    if (job) {
+      setup(job)
       parentPort.postMessage('ready')
       return
     }
@@ -150,9 +167,9 @@ if (!isMainThread) {
   })
   parentPort.postMessage('ready')
 } else {
-  const total = parts.reduce((n, p) => n + p.position.length / 3, 0)
+  const most = size(base) + Math.max(...[...sets.values()].map(size))
   const share = (bytes) => new SharedArrayBuffer(bytes)
-  const buffers = { light: share(total * 12), next: share(total * 12), valid: share(total) }
+  const buffers = { light: share(most * 12), next: share(most * 12), valid: share(most) }
   const light = new Float32Array(buffers.light)
   const next = new Float32Array(buffers.next)
   const valid = new Uint8Array(buffers.valid)
@@ -160,7 +177,7 @@ if (!isMainThread) {
   await Promise.all(workers.map((w) => new Promise((ok, fail) => { w.once('message', ok); w.once('error', fail) })))
   const CHUNK = 1500
   const broadcast = (message) => Promise.all(workers.map((w) => new Promise((ok) => { w.once('message', ok); w.postMessage(message) })))
-  const run = (pass) => new Promise((ok, fail) => {
+  const run = (pass, total) => new Promise((ok, fail) => {
     let cursor = 0
     let active = 0
     const feed = (w) => {
@@ -173,16 +190,23 @@ if (!isMainThread) {
     }
     workers.forEach(feed)
   })
-  const wanted = process.argv.slice(2).map(Number)
+  const kitchenJobs = [...sets.keys()].map((kitchen) => ({ stage: LAST, kitchen }))
+  const args = process.argv.slice(2)
+  const jobs = args.length
+    ? args.flatMap((a) => (a === 'kitchens' ? kitchenJobs : /^\d+$/.test(a) ? { stage: Number(a) } : kitchenJobs.filter((j) => j.kitchen === a)))
+    : [...[...STAGES.keys()].map((stage) => ({ stage })), ...kitchenJobs]
   mkdirSync(new URL('../public/light/', import.meta.url), { recursive: true })
-  for (const stage of wanted.length ? wanted : STAGES.keys()) {
+  for (const job of jobs) {
+  const parts = partsOf(job)
+  const total = size(parts)
+  const name = job.kitchen ? `kitchen-${job.kitchen}` : job.stage
   const started = Date.now()
-  const { all, shown } = load(stage)
-  await broadcast({ stage })
+  const { all, shown } = load(job)
+  await broadcast({ job })
   valid.fill(1)
   const sum = new Float32Array(total * 3)
   for (let pass = 0; pass <= BOUNCES; pass++) {
-    await run(pass)
+    await run(pass, total)
     light.set(next)
     for (let i = 0; i < sum.length; i++) sum[i] += next[i]
   }
@@ -205,7 +229,7 @@ if (!isMainThread) {
     }
   }
   // Sampling noise shows most on the plain ceilings, so relax it along the mesh edges.
-  let base = 0
+  let first = 0
   for (const p of parts) {
     const count = p.position.length / 3
     if (p.mat === 'ceiling') {
@@ -214,20 +238,26 @@ if (!isMainThread) {
         for (let f = 0; f < p.index.length; f += 3) {
           for (const [i, j] of [[0, 1], [1, 2], [2, 0], [1, 0], [2, 1], [0, 2]]) {
             const [a, c] = [p.index[f + i], p.index[f + j]]
-            for (let k = 0; k < 3; k++) acc[a * 4 + k] += sum[(base + c) * 3 + k]
+            for (let k = 0; k < 3; k++) acc[a * 4 + k] += sum[(first + c) * 3 + k]
             acc[a * 4 + 3]++
           }
         }
-        for (let i = 0; i < count; i++) if (acc[i * 4 + 3]) for (let k = 0; k < 3; k++) sum[(base + i) * 3 + k] = 0.4 * sum[(base + i) * 3 + k] + (0.6 * acc[i * 4 + k]) / acc[i * 4 + 3]
+        for (let i = 0; i < count; i++) if (acc[i * 4 + 3]) for (let k = 0; k < 3; k++) sum[(first + i) * 3 + k] = 0.4 * sum[(first + i) * 3 + k] + (0.6 * acc[i * 4 + k]) / acc[i * 4 + 3]
       }
     }
-    base += count
+    first += count
   }
-  const out = new Uint8Array(total * 3)
-  for (let i = 0; i < out.length; i++) out[i] = shown[(i / 3) | 0] ? Math.min(255, Math.round(Math.sqrt(sum[i] / 4) * 255)) : 0
+  let keep = Array.from({ length: total }, (_, i) => i)
+  if (job.kitchen) {
+    const own = size(base)
+    const { pos } = load(job)
+    keep = keep.filter((i) => i >= own || inKitchen(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]))
+  }
+  const out = new Uint8Array(keep.length * 3)
+  keep.forEach((v, i) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = shown[v] ? Math.min(255, Math.round(Math.sqrt(sum[v * 3 + k] / 4) * 255)) : 0 })
   const packed = gzipSync(out, { level: 9 })
-  writeFileSync(new URL(`../public/light/${stage}.gz`, import.meta.url), packed)
-  console.log(`stage ${stage}: ${((Date.now() - started) / 1000).toFixed(0)}s, ${(packed.length / 1024).toFixed(0)} KB`)
+  writeFileSync(new URL(`../public/light/${name}.gz`, import.meta.url), packed)
+  console.log(`${name}: ${((Date.now() - started) / 1000).toFixed(0)}s, ${(packed.length / 1024).toFixed(0)} KB`)
   }
   workers.forEach((w) => w.terminate())
 }

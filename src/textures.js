@@ -411,21 +411,89 @@ const PAINTERS = {
     c.shadowColor = 'transparent'
     speckle(c, s, 2200, ['#fff', '#cfcec8'], 6, 0.25)
   } },
-  marble: { size: 3.0, px: 1024, paint(c, s) {
-    c.fillStyle = '#4d362b'; c.fillRect(0, 0, s, s)
-    speckle(c, s, 5000, ['#5d4436', '#3f2b22', '#6a4e3e'], 3, 0.25)
-    for (let i = 0; i < 16; i++) {
-      let [x, y] = [rnd() * s, rnd() * s]
-      c.globalAlpha = 0.2 + rnd() * 0.45; c.strokeStyle = '#b99a80'; c.lineWidth = 0.7 + rnd() * 2
+  // Two porcelain tiles of 120 x 60 cm side by side; the wall shows the bottom quarter of the picture.
+  marble: { size: 2.4, px: 2048, paint(c, s) {
+    c.fillStyle = '#493a2e'; c.fillRect(0, 0, s, s)
+    speckle(c, s, 9000, ['#584738', '#3c2e24', '#62503f'], 7, 0.16)
+    const [w, h] = [s / 2, s / 4]
+    const vein = (x0, points, alpha, width) => {
+      c.strokeStyle = '#c0a88c'; c.lineJoin = 'round'
+      for (let k = 0; k < points.length - 1; k++) {
+        const [[ax, ay], [bx, by]] = [points[k], points[k + 1]]
+        c.globalAlpha = alpha * (0.55 + rnd() * 0.45); c.lineWidth = width * (0.6 + rnd() * 0.9)
+        c.beginPath(); c.moveTo(x0 + ax * w, s - h + ay * h)
+        for (let i = 1; i <= 6; i++) { const e = i < 6 ? (rnd() - 0.5) * 8 : 0; c.lineTo(x0 + (ax + ((bx - ax) * i) / 6) * w, s - h + (ay + ((by - ay) * i) / 6) * h + e) }
+        c.stroke()
+      }
+    }
+    for (const [x0, lift] of [[0, 0], [w, 0.12]]) {
+      vein(x0, [[0, 0.47], [0.16, 0.43], [0.26, 0.44], [0.36, 0.42], [0.46, 0.34], [0.63, 0.36], [0.7, 0.28], [0.78, 0.18], [0.92, 0.07], [1, 0]].map(([x, y]) => [x, y + lift]), 0.5, 4)
+      vein(x0, [[0.36, 0.72], [0.42, 0.62], [0.48, 0.54]], 0.35, 3)
+      vein(x0, [[0.62, 0.95], [0.75, 0.86], [0.83, 0.84]], 0.18, 2)
+    }
+    c.globalAlpha = 1
+    c.fillStyle = '#7a6350'
+    for (const x of [0, w]) c.fillRect(x, 0, 3, s)
+  } },
+  wenge: { size: 1.2, px: 512, paint: board('#321c15', '#140906', 0.5) },
+  // The backsplash stone without its joints, for the worktop.
+  stoneTop: { size: 1.6, px: 1024, paint(c, s) {
+    c.fillStyle = '#47382c'; c.fillRect(0, 0, s, s)
+    speckle(c, s, 6000, ['#5d4436', '#3a271f', '#6a4e3e'], 3, 0.25)
+    for (let i = 0; i < 7; i++) {
+      let [x, y] = [rnd() * s * 0.7, s * (0.1 + rnd() * 0.8)]
+      c.globalAlpha = 0.15 + rnd() * 0.3; c.strokeStyle = '#b99a80'; c.lineWidth = 0.7 + rnd() * 1.6
       c.beginPath(); c.moveTo(x, y)
-      for (let k = 0; k < 12; k++) { x += 10 + rnd() * 34; y += (rnd() - 0.35) * 26; c.lineTo(x, y) }
+      for (let k = 0; k < 9; k++) { x += 8 + rnd() * 24; y += (rnd() - 0.5) * 18; c.lineTo(x, y) }
       c.stroke()
     }
     c.globalAlpha = 1
-    c.fillStyle = '#2c1e18'
-    for (let i = 0; i < 5; i++) c.fillRect((i * s) / 5, 0, 2, s)
   } },
-  wenge: { size: 1.2, px: 512, paint: board('#321c15', '#140906', 0.5) },
+  mahogany: { size: 1.2, px: 1024, paint: board('#5a2415', '#2a0d07', 0.4, 14) },
+  sonoma: { size: 1.2, px: 1024, paint: board('#cbab84', '#8d6b48', 0.34, 9) },
+  walnut: { size: 1.2, px: 1024, paint: board('#59402f', '#24150d', 0.42, 12) },
+  mint: { size: 1.2, px: 512, paint: board('#8accad', '#5fa386', 0.2, 16) },
+  travertine: { size: 1.4, px: 1024, paint: board('#dccbb1', '#b39a78', 0.22, 5) },
+  quartz: { size: 0.8, px: 512, paint(c, s) { c.fillStyle = '#e8e6e1'; c.fillRect(0, 0, s, s); speckle(c, s, 5000, ['#ffffff', '#c9c6bf', '#d8d5ce', '#b5b1a9'], 2.4, 0.5) } },
+  oldTop: { size: 0.7, px: 512, paint(c, s) { c.fillStyle = '#ab6a40'; c.fillRect(0, 0, s, s); speckle(c, s, 4200, ['#c98a5c', '#8a4c2a', '#d6a075', '#74401f'], 9, 0.28) } },
+  // Glossy bevelled tiles, 20 x 10 cm in straight rows. Four rows and two columns per tile of texture.
+  subway: { size: 0.4, px: 1024, paint(c, s) {
+    c.fillStyle = '#c9c7c0'; c.fillRect(0, 0, s, s)
+    const [w, h, g, e] = [s / 2, s / 4, 5, 34]
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 2; i++) {
+      const [x0, y0, x1, y1] = [i * w + g, r * h + g, (i + 1) * w - g, (r + 1) * h - g]
+      const side = (color, pts) => { c.fillStyle = color; c.beginPath(); for (const [x, y] of pts) c.lineTo(x, y); c.fill() }
+      side('#4a4b50', [[x0, y0], [x1, y0], [x1 - e, y0 + e], [x0 + e, y0 + e]])
+      side('#1d1d20', [[x0, y0], [x0 + e, y0 + e], [x0 + e, y1 - e], [x0, y1]])
+      side('#26272a', [[x1, y0], [x1, y1], [x1 - e, y1 - e], [x1 - e, y0 + e]])
+      side('#08080a', [[x0, y1], [x0 + e, y1 - e], [x1 - e, y1 - e], [x1, y1]])
+      const shine = c.createLinearGradient(x0, y0, x1, y1)
+      shine.addColorStop(0, '#131316'); shine.addColorStop(0.45, '#101012'); shine.addColorStop(0.55, '#232428'); shine.addColorStop(1, '#0f0f11')
+      c.fillStyle = shine; c.fillRect(x0 + e, y0 + e, x1 - x0 - 2 * e, y1 - y0 - 2 * e)
+    }
+  } },
+  beigeTile: { size: 0.5, px: 512, paint(c, s) {
+    c.fillStyle = '#b79f80'; c.fillRect(0, 0, s, s)
+    const t = s / 5
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 5; i++) { c.fillStyle = pick(['#dcc6a6', '#d6bf9d', '#e0ccae', '#d9c2a0']); c.fillRect(i * t + 1.5, r * t + 1.5, t - 3, t - 3) }
+    speckle(c, s, 1200, ['#ffffff', '#c4aa86'], 5, 0.12)
+  } },
+  paperBlue: { size: 0.7, px: 1024, paint(c, s) {
+    c.fillStyle = '#dcd8c0'; c.fillRect(0, 0, s, s)
+    speckle(c, s, 3000, ['#ffffff', '#bdb795'], 4, 0.18)
+    for (const [x, y] of [[0.2, 0.15], [0.7, 0.4], [0.3, 0.65], [0.8, 0.9]]) {
+      const [cx, cy, r] = [x * s, y * s, s * 0.035]
+      c.strokeStyle = '#6d7f5c'; c.lineWidth = 4
+      for (const [dx, dy] of [[0, 0], [r * 2.2, r * 1.6], [-r * 2.2, r * 2]]) {
+        c.beginPath(); c.moveTo(cx + dx, cy + dy); c.quadraticCurveTo(cx + dx * 0.6, cy + r * 3.4, cx, cy + r * 5.4); c.stroke()
+        c.save(); c.translate(cx + dx, cy + dy); c.strokeStyle = '#7fa2b8'; c.lineWidth = 7
+        for (let k = 0; k < 12; k++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, r); c.stroke() }
+        c.fillStyle = '#4d6f86'; c.beginPath(); c.arc(0, 0, r * 0.25, 0, 7); c.fill(); c.restore()
+      }
+      c.fillStyle = '#7d8f68'
+      for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(cx + (k % 2 ? 1 : -1) * r * 0.9, cy + r * (2.6 + k * 0.45), r * 0.8, r * 0.24, k % 2 ? -0.6 : 0.6, 0, 7); c.fill() }
+    }
+  } },
   oak: { size: 1.2, px: 512, paint: board('#c99650', '#8f5f28', 0.3) },
   alder: { size: 1.2, px: 512, paint: board('#cf9445', '#a8702a', 0.22, 14) },
   maple: { size: 1.2, px: 512, paint: board('#e6cb9c', '#c8a56d', 0.25) },

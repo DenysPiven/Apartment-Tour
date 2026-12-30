@@ -27,6 +27,19 @@
     <button id="stand" type="button">Stand up</button>
     <button id="tour-speed" type="button" aria-label="Tour speed">×1</button>
     <div id="pins" aria-hidden="true"></div>
+    <div id="kitchen-pins" aria-hidden="true"></div>
+    <button id="kitchen-open" type="button" hidden><i aria-hidden="true"></i><span>Choose a kitchen</span></button>
+    <section id="kitchen" aria-label="Kitchen sets" hidden>
+      <div id="kitchen-text">
+        <div aria-live="polite">
+          <h2 id="kitchen-name"></h2>
+          <p id="kitchen-note"></p>
+        </div>
+        <button id="kitchen-close" type="button">Done</button>
+      </div>
+      <button id="kitchen-microwave" type="button" hidden>Microwave: <b></b></button>
+      <div id="kitchen-list"></div>
+    </section>
     <section id="story" aria-label="Renovation timeline" hidden>
       <div id="story-text">
         <strong id="story-date"></strong>

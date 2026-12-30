@@ -140,21 +140,32 @@ const UNMATCHED = [0, 1, 2, 6, 23, 22, 8, 3, 21, 4, 16, 17, 18, 19, 20, 14, 5, 1
 function kitchen(b) {
   const room = 'kitchen'
   b.item('kitchen-backsplash', { room, name: 'Stone backsplash' }, () => {
-    b.quad('marble', [9.94, 0.85, 0.5], [0, 0, 3.01], [0, 0.6, 0], { step: 0.1 })
-    b.quad('marble', [9.95, 0.85, 3.5], [-0.62, 0, 0], [0, 0.6, 0], { step: 0.1, offset: [3.01, 0] })
+    // Tiles of 120 x 60 cm. From the right: a piece of 80, a whole one and the rest, so the joints are at 2.71 and 1.51.
+    b.quad('marble', [9.94, 0.85, 0.5], [0, 0, 3.01], [0, 0.6, 0], { step: 0.1, offset: [0.19, 0] })
+    b.quad('marble', [9.95, 0.85, 3.5], [-0.62, 0, 0], [0, 0.6, 0], { step: 0.1, offset: [2.42, 0] })
     b.quad('marble', [9.5, 0.85, 0.501], [0.44, 0, 0], [0, 0.6, 0], { step: 0.1, offset: [-0.44, 0] })
     b.quad('#eceae3', [9.943, 0.03, 0.5], [0, 0, 3.01], [0, 0.81, 0], { step: 0.1 })
-    for (const z of [1.3, 2.75]) socket(b, 9.938, 1.08, z, -PI / 2, 4)
-    socket(b, 9.94, 2.05, 1.55, -PI / 2, 2)
+    for (const z of [1.82, 3.03]) socket(b, 9.938, 1.085, z, -PI / 2, 4)
+    socket(b, 9.94, 2.24, 1.8, -PI / 2, 2)
     // Four sockets one above the other for the dishwasher.
-    for (let i = 0; i < 4; i++) socket(b, 9.94, 0.32 + i * 0.08, 0.95, -PI / 2)
-    b.cyl('#2a2420', 9.935, 2.13, 2.45, 0.05, 0.012, { rot: [0, 0, PI / 2] })
+    for (let i = 0; i < 4; i++) socket(b, 9.94, 0.505 + i * 0.077, 0.87, -PI / 2)
+    b.cyl('#2a2420', 9.935, 2.29, 2.4, 0.05, 0.012, { rot: [0, 0, PI / 2] })
   })
   b.item('kitchen-pipes', { room, name: 'Gas pipe' }, () => {
-    b.bar('#e8e6dd', [9.88, 0, 0.62], [9.88, 2.5, 0.62], 0.022, 12)
-    b.bar('#e8e6dd', [9.88, 1.62, 0.74], [9.88, 1.95, 0.74], 0.014, 10)
-    b.bar('#d9b93a', [9.88, 0.5, 0.74], [9.88, 1.62, 0.74], 0.009)
-    b.box('#c9c8c0', [9.83, 1.66, 0.69], [9.93, 1.78, 0.79])
+    // White riser; next to the window a branch goes down through a valve and the round meter to the yellow hose.
+    b.bar('#e8e6dd', [9.89, 0, 0.725], [9.89, 2.5, 0.725], 0.018, 12)
+    b.cyl('#e8e6dd', 9.89, 1.31, 0.725, 0.022, 0.07, { sides: 14 })
+    b.bar('#e8e6dd', [9.89, 1.95, 0.725], [9.89, 1.97, 0.68], 0.013, 10)
+    b.bar('#e8e6dd', [9.89, 1.97, 0.68], [9.89, 1.93, 0.635], 0.013, 10)
+    b.bar('#e8e6dd', [9.89, 1.5, 0.63], [9.89, 1.93, 0.635], 0.013, 10)
+    b.cyl('#b08d4c', 9.89, 1.81, 0.633, 0.019, 0.06, { sides: 12 })
+    b.box('#d08a2a', [9.855, 1.83, 0.63], [9.87, 1.842, 0.67])
+    b.cyl('#c4c3bc', 9.925, 1.68, 0.63, 0.055, 0.075, { rot: [0, 0, PI / 2], sides: 24 })
+    b.cyl('#e9e8e1', 9.852, 1.68, 0.63, 0.044, 0.006, { rot: [0, 0, PI / 2], sides: 24 })
+    b.box('#8d8c86', [9.87, 1.605, 0.61], [9.91, 1.63, 0.65])
+    b.bar('#d9c46a', [9.89, 0.9, 0.615], [9.89, 1.5, 0.63], 0.009)
+    b.bar('#d9c46a', [9.89, 0.35, 0.58], [9.89, 0.9, 0.615], 0.009)
+    b.bar('#d9c46a', [9.89, 0.06, 0.6], [9.89, 0.35, 0.58], 0.009)
     b.bar('#e8e6dd', [7.62, 0, 0.56], [7.62, 2.5, 0.56], 0.02, 12)
     radiator(b, 8.35, 9.2, 0.52, 0.62)
   })
