@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { buildScene } from './scene.js'
 import { texture } from './textures.js'
-import { hiddenBy, buildKitchen, inKitchen, MICROWAVES } from './kitchens.js'
+import { hiddenBy, buildKitchen, inKitchen, DYES, dyed } from './kitchens.js'
 import { LAST, FINISH_NAMES, isPresent, isSlot, finishAt } from './timeline.js'
 
 const LIGHT_RANGE = 4
@@ -71,7 +71,7 @@ export async function createWorld(renderer, scene) {
       else g.translate(-item.group.position.x, 0, -item.group.position.z)
       const slot = isSlot(part.mat) ? part.mat : null
       const mesh = new THREE.Mesh(g, slot ? null : material(part.mat))
-      mesh.userData = { item: part.item, mat: part.mat }
+      mesh.userData = { item: part.item, mat: part.mat, dye: part.dye?.split('-')[0] }
       const halo = new THREE.Mesh(g, slot ? glowFinish : glowItem)
       halo.visible = false
       halo.renderOrder = 2
@@ -93,7 +93,8 @@ export async function createWorld(renderer, scene) {
 
   // The kitchen set on trial. It belongs to today's flat, so other stages never show it.
   let choice = 'empty'
-  let microwave = 'Black'
+  // Color name of every dyed part of the new kitchen.
+  const colors = Object.fromEntries(Object.entries(DYES).map(([id, { start }]) => [id, start]))
   let set = null
   // Doors and drawers of the set and of the fridge: item → how far open it is and should be.
   const fronts = new Map()
@@ -165,15 +166,16 @@ export async function createWorld(renderer, scene) {
     for (const { mat, mesh } of parts) if (mat === 'ceiling') mesh.visible = !top
   }
 
-  function paintMicrowave() {
-    const { r, g, b } = new THREE.Color(MICROWAVES[microwave])
+  // Gives the dyed parts of the set their colors. The baked light stays as it is.
+  function paintDyes() {
     for (const part of set?.parts ?? []) {
-      if (part.item !== 'set-microwave') continue
+      if (!part.dye) continue
+      const { mat, tint } = dyed(part.dye, colors[part.dye.split('-')[0]])
+      part.mesh.material = material(mat)
       const color = part.mesh.geometry.attributes.color
       part.tint = part.tint.map((old, i) => {
-        const next = [r, g, b][i % 3]
-        color.array[i] *= next / old
-        return next
+        color.array[i] *= tint[i % 3] / old
+        return tint[i % 3]
       })
       color.needsUpdate = true
     }
@@ -183,8 +185,7 @@ export async function createWorld(renderer, scene) {
     root, items, doors, fronts,
     get solids() { return set ? [...built.solids, ...set.solids] : built.solids },
     get kitchen() { return choice },
-    get hasMicrowave() { return items.has('set-microwave') },
-    get microwave() { return microwave },
+    get colors() { return colors },
     get pins() { return set?.pins ?? [] },
     get stage() { return stage },
     isHidden: (id) => id !== 'shell' && !shows(id),
@@ -229,7 +230,7 @@ export async function createWorld(renderer, scene) {
         for (let i = 0, k = part.start * 3; i < part.count * 3; i++, k++) array[i] = scale[light[k]] * part.tint[i]
         part.mesh.geometry.attributes.color.needsUpdate = true
       }
-      paintMicrowave()
+      paintDyes()
       for (const part of set?.parts ?? []) {
         const { array } = part.mesh.geometry.attributes.color
         for (let i = 0, k = (relit.length + part.start) * 3; i < part.count * 3; i++, k++) array[i] = scale[local[k]] * part.tint[i]
@@ -262,11 +263,18 @@ export async function createWorld(renderer, scene) {
       for (const m of mirrors) m.visible = active && isPresent(m.userData.item, stage) && m.position.distanceTo(camera.position) < 4.2
     },
 
-    // Repaints the microwave in the named color, or in the next one.
-    setMicrowave(name) {
-      const names = Object.keys(MICROWAVES)
-      microwave = names.includes(name) ? name : names[(names.indexOf(microwave) + 1) % names.length]
-      paintMicrowave()
+    // Repaints a part of the new kitchen in the named color, or in the next one.
+    dye(id, name) {
+      const names = Object.keys(DYES[id].colors)
+      colors[id] = names.includes(name) ? name : names[(names.indexOf(colors[id]) + 1) % names.length]
+      paintDyes()
+    },
+
+    // Which part of the new kitchen was tapped. Grates, glass and dials count as the part right behind them.
+    dyeAt(hits) {
+      const near = hits.filter((h) => h.distance < hits[0].distance + 0.12)
+      return near.find((h) => h.object.userData.dye)?.object.userData.dye
+        ?? set?.parts.find((p) => p.dye && p.item === hits[0].object.userData.item && p.item.startsWith('set-front-'))?.dye.split('-')[0]
     },
 
     // Opens or closes a cabinet front; false when the item is not one.

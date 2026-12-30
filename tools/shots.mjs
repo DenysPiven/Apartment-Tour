@@ -1,13 +1,13 @@
-// Renders the thumbnails of the kitchen chooser with a local Chrome.
-// Usage: node tools/shots.mjs [folder] [width] [height] [x,z,yaw,pitch,y] [id ...]   (public/kitchens by default)
-// OPEN=1 shows every door and drawer open.
+// Renders the kitchen with a local Chrome, for checking changes.
+// Usage: node tools/shots.mjs [folder] [width] [height] [x,z,yaw,pitch,y] [id ...]   (shots by default)
+// OPEN=1 shows every door and drawer open; COLORS='{"lower":"Brown"}' repaints parts.
 import { createServer } from 'vite'
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-const [folder = 'public/kitchens', w = 396, h = 297, pose = '7.9,3.3,-0.93,-0.12,1.55', ...ids] = process.argv.slice(2)
+const [folder = 'shots', w = 396, h = 297, pose = '7.9,3.3,-0.93,-0.12,1.55', ...ids] = process.argv.slice(2)
 const out = resolve(folder)
 mkdirSync(out, { recursive: true })
 let finish
@@ -23,6 +23,7 @@ const script = `
   for (const { id } of KITCHENS) {
     if (only.length && !only.includes(id)) continue
     await world.setKitchen(id)
+    for (const [part, color] of Object.entries(${process.env.COLORS ?? '{}'})) world.dye(part, color)
     if (${Boolean(process.env.OPEN)}) for (const f of world.fronts.values()) f.value = f.target = 1
     world.tick(performance.now() + 60000)
     renderer.setPixelRatio(2)
@@ -43,7 +44,7 @@ const script = `
   }
   await fetch('/shot/done', { method: 'POST' })`
 const server = await createServer({
-  server: { port: 5230 }, logLevel: 'error',
+  server: { port: Number(process.env.PORT ?? 5230) }, logLevel: 'error',
   plugins: [{
     name: 'shots',
     transformIndexHtml: () => [{ tag: 'script', attrs: { type: 'module' }, children: script, injectTo: 'body' }],

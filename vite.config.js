@@ -5,10 +5,8 @@ import { defineConfig } from 'vite'
 // Baked files keep their names, so their address carries a hash: light from a browser cache must never meet newer geometry.
 function bakedHash() {
   const hash = createHash('sha256')
-  for (const folder of ['light', 'kitchens']) {
-    const url = new URL(`./public/${folder}/`, import.meta.url)
-    for (const name of readdirSync(url).sort()) hash.update(name).update(readFileSync(new URL(name, url)))
-  }
+  const url = new URL('./public/light/', import.meta.url)
+  for (const name of readdirSync(url).sort()) hash.update(name).update(readFileSync(new URL(name, url)))
   return hash.digest('hex').slice(0, 10)
 }
 

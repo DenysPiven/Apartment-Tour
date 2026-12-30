@@ -450,10 +450,6 @@ const PAINTERS = {
     c.globalAlpha = 1
   } },
   mahogany: { size: 1.2, px: 1024, paint: board('#5a2415', '#2a0d07', 0.4, 14) },
-  sonoma: { size: 1.2, px: 1024, paint: board('#cbab84', '#8d6b48', 0.34, 9) },
-  walnut: { size: 1.2, px: 1024, paint: board('#59402f', '#24150d', 0.42, 12) },
-  mint: { size: 1.2, px: 512, paint: board('#8accad', '#5fa386', 0.2, 16) },
-  travertine: { size: 1.4, px: 1024, paint: board('#dccbb1', '#b39a78', 0.22, 5) },
   quartz: { size: 0.8, px: 512, paint(c, s) { c.fillStyle = '#e8e6e1'; c.fillRect(0, 0, s, s); speckle(c, s, 5000, ['#ffffff', '#c9c6bf', '#d8d5ce', '#b5b1a9'], 2.4, 0.5) } },
   oldTop: { size: 0.7, px: 512, paint(c, s) { c.fillStyle = '#ab6a40'; c.fillRect(0, 0, s, s); speckle(c, s, 4200, ['#c98a5c', '#8a4c2a', '#d6a075', '#74401f'], 9, 0.28) } },
   beigeTile: { size: 0.5, px: 512, paint(c, s) {

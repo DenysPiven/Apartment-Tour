@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "vite",
     "bake": "node tools/bake.js",
-    "thumbs": "node tools/shots.mjs",
     "build": "vite build"
   },
   "dependencies": {

@@ -298,7 +298,7 @@ export const ALBEDO = {
   tile: '#a9c4b6', tileFloor: '#2c7e70', brick: '#e9e8e4', wenge: '#2e1a14', gloss: '#0b0b0c', oak: '#c48f46', alder: '#c98d3f',
   maple: '#e0c591', mosaic: '#5c9aa5', marble: '#48392d', cloth: '#a9bfd6', duvet: '#17181b', laundry: '#16243f', sofa: '#8b7f72',
   armchair: '#85827e', steel: '#6f7275', frosted: '#cfdcd2', glass: '#ffffff', paperOld: '#dcd6c6', paperBeige: '#dcc9ac', paperGreen: '#d3d2ab', paperFlower: '#dccfae', bare: '#bfae9a', bareGreen: '#c5c9a6', putty: '#e9e7e2',
-  mahogany: '#4c1f13', stoneTop: '#46372c', sonoma: '#c4a57f', walnut: '#4f362a', quartz: '#e3e1dc', travertine: '#d8c6ab', mint: '#82c0a2', beigeTile: '#d3bc9b', oldTop: '#a4633c',
+  mahogany: '#4c1f13', stoneTop: '#46372c', quartz: '#e3e1dc', beigeTile: '#d3bc9b', oldTop: '#a4633c',
   herringboneOld: '#7d4426', parquetOld: '#6f452c', lino: '#a58a5f', linoTile: '#7f4d2c', stoneLino: '#b39c7c', screed: '#8b8985', boardsRed: '#6a231d', balconyOld: '#a9c2c4', redwood: '#6b2e1a', oldDoor: '#a85b2c', mirrorBack: '#8a8d8c', lamp: '#ffffff', lampBody: '#8d8d8c',
 }
 export const NO_OCCLUDE = new Set(['glass', 'lamp', 'lampBody', 'curtainPrint', 'glow:bulbs'])

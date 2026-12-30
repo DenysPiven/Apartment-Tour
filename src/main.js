@@ -252,10 +252,11 @@ canvas.addEventListener('pointercancel', release)
 function tap(e) {
   fadeHint()
   raycaster.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera)
-  const hit = raycaster.intersectObject(world.root, true).find((h) => {
+  const hits = raycaster.intersectObject(world.root, true).filter((h) => {
     for (let o = h.object; o; o = o.parent) if (!o.visible) return false
     return true
   })
+  const hit = hits[0]
   if (!hit) return
   if (mode === 'top') {
     if (!roomAt(hit.point.x, hit.point.z)) return
@@ -268,8 +269,11 @@ function tap(e) {
   const id = hit.object.userData.item
   if (SEATS[id] && hit.distance < 3.5) return sitDown(SEATS[id], hit.point)
   const doorId = world.items.get(id)?.meta.door
+  // While colors are being chosen a tap repaints; otherwise doors open and only the rest changes color.
+  const dye = hit.distance < 4.5 && world.dyeAt(hits)
+  if (dye && picker.open) return picker.dye(dye)
   if (hit.distance < 3.6 && world.toggleFront(id)) return
-  if (hit.distance < 3.6 && id?.startsWith('set-microwave')) return picker.nextMicrowave()
+  if (dye && hit.distance < 3.6 && !['lower', 'upper'].includes(dye)) return picker.dye(dye)
   if (!doorId && hit.distance < 3.6 && picker.owns(id, hit.point)) return picker.toggle(true)
   if (doorId && hit.distance < 3.5) {
     const door = world.doors.get(doorId)
@@ -414,7 +418,7 @@ const story = createStory({
 })
 $('story-toggle').addEventListener('click', () => story.toggle())
 
-// Choosing a kitchen: step back to the doorway, from where the whole wall is in view.
+// Choosing colors: step back to the doorway, from where the whole wall is in view.
 const picker = createPicker({
   world, camera,
   onOpen() {
