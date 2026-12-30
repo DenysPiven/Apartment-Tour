@@ -97,11 +97,12 @@ function socket(b, x, y, z, rotation, n = 1) {
   })
 }
 
-// Light switch with two rockers, face towards local +z.
-function lightSwitch(b, x, y, z, rotation) {
+// Light switch with one wide rocker or two, face towards local +z.
+function lightSwitch(b, x, y, z, rotation, keys = 2) {
   b.at(x, y, z, rotation, () => {
     b.box('#f6f6f3', [-0.042, -0.042, 0], [0.042, 0.042, 0.009])
-    for (const s of [-1, 1]) b.box('#ecece8', [s * 0.019 - 0.017, -0.026, 0.009], [s * 0.019 + 0.017, 0.026, 0.014])
+    if (keys === 1) b.box('#ecece8', [-0.028, -0.028, 0.009], [0.028, 0.028, 0.014])
+    else for (const s of [-1, 1]) b.box('#ecece8', [s * 0.019 - 0.017, -0.026, 0.009], [s * 0.019 + 0.017, 0.026, 0.014])
   })
 }
 
@@ -566,7 +567,8 @@ function hall(b) {
     const w = (x1 - 0.02 - x0) / 3
     for (let i = 0; i < 3; i++) {
       const a = x0 + i * w
-      const z = i === 1 ? z0 + 0.03 : z0
+      // The mirror runs on the front rail.
+      const z = i === 1 ? z0 : z0 + 0.03
       slide(b, `hall-wardrobe@door-${i + 1}`, room, [i === 2 ? -w : w, 0, 0], () => {
         b.box(i === 1 ? 'mirrorBack' : 'alder', [a + 0.02, 0.08, z], [a + w - 0.02, h - 0.1, z + 0.02], { grain: i !== 1 })
         for (const e of [a, a + w - 0.025]) b.box('#c5c8ca', [e, 0.06, z - 0.008], [e + 0.025, h - 0.08, z + 0.02])
@@ -588,7 +590,7 @@ function hall(b) {
   })
   b.item('hall-sockets', { room, quiet: true }, () => {
     // Switches for the WC and the bathroom between their doors, and the living room switch.
-    for (const z of [4.52, 4.67]) lightSwitch(b, 8.396, 0.9, z, -PI / 2)
+    for (const z of [4.52, 4.67]) lightSwitch(b, 8.396, 0.9, z, -PI / 2, 1)
     // Living room switch on the hall stand, left of the mirror.
     lightSwitch(b, 6.27, 0.93, 6.279, PI)
   })
@@ -773,30 +775,30 @@ function living(b) {
   b.item('tv-fireplace', { room, name: 'Fireplace on the TV' }, () => {
     b.quad('glow:fireplace', [7.197, 0.61, 1.75], [0, 0, 1.22], [0, 0.69, 0], { unit: true })
   })
-  b.item('xmas-tree', { room, name: 'New Year tree' }, () => {
-    // Small tree in a red pot in the corner left of the TV stand, with a warm garland and a star.
-    const [x, z] = [6.8, 1.52]
-    b.cyl('#9c2c25', x, 0, z, 0.08, 0.13, { top: 0.1, sides: 20 })
-    b.cyl('#5a3b22', x, 0.13, z, 0.02, 0.08, { sides: 8 })
-    const tiers = [[0.17, 0.28, 0.18], [0.14, 0.25, 0.33], [0.1, 0.22, 0.47], [0.065, 0.18, 0.6]]
-    for (const [r, h, y] of tiers) b.geo('#1f4a2c', new THREE.CylinderGeometry(0.004, r, h, 14, 2), { pos: [x, y + h / 2, z] })
+  b.item('xmas-tree', { room, name: 'New Year tree' }, () => b.at(6.24, 0.762, 0.765, 0, () => {
+    // Tree on the folded table by the window, with a warm garland, gold and silver tinsel and a star.
+    for (const a of [0, PI / 3, (2 * PI) / 3]) b.bar('#1c3a24', [-0.09 * Math.cos(a), 0.008, -0.09 * Math.sin(a)], [0.09 * Math.cos(a), 0.008, 0.09 * Math.sin(a)], 0.006, 8)
+    b.cyl('#4a3524', 0, 0, 0, 0.012, 0.1, { sides: 8 })
+    const tiers = [[0.155, 0.28, 0.05], [0.135, 0.26, 0.2], [0.105, 0.23, 0.34], [0.07, 0.2, 0.48]]
+    for (const [r, h, y] of tiers) b.geo('#1f4a2c', new THREE.CylinderGeometry(0.004, r, h, 14, 2), { pos: [0, y + h / 2, 0] })
     const radius = (y) => { const t = tiers.filter(([, h, y0]) => y >= y0 && y <= y0 + h).at(-1) ?? tiers[0]; return t[0] * (1 - (y - t[2]) / t[1]) }
+    for (const [color, turn, from] of [['#c79a2e', 0, 0.1], ['#b9bfc2', 2.2, 0.17]]) {
+      const line = Array.from({ length: 30 }, (_, i) => { const t = i / 29; const r = 0.15 * (1 - t) + 0.022; return new THREE.Vector3(Math.cos(turn + t * 17) * r, from + t * 0.46, Math.sin(turn + t * 17) * r) })
+      b.geo(color, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 110, 0.0085, 5))
+    }
     for (let i = 0; i < 34; i++) {
-      const t = i / 34
-      const y = 0.2 + t * 0.52
-      const a = t * PI * 10
+      const y = 0.08 + (i / 34) * 0.54
+      const a = (i / 34) * PI * 10
       const r = radius(y) + 0.008
-      b.geo('glow:bulbs', new THREE.SphereGeometry(0.011, 8, 6), { pos: [x + Math.cos(a) * r, y, z + Math.sin(a) * r] })
+      b.geo('glow:bulbs', new THREE.SphereGeometry(0.008, 8, 6), { pos: [Math.cos(a) * r, y, Math.sin(a) * r] })
     }
     for (const [i, color] of ['#c8302c', '#d9b13a', '#2f5fb5', '#c8302c', '#d9b13a', '#e6e6e6'].entries()) {
-      const a = i * 2.3 + 0.5
-      const y = 0.26 + i * 0.07
-      const r = radius(y) + 0.01
-      b.geo(color, new THREE.SphereGeometry(0.022, 12, 8), { pos: [x + Math.cos(a) * r, y - 0.02, z + Math.sin(a) * r] })
+      const [a, y] = [i * 2.3 + 0.5, 0.13 + i * 0.075]
+      const r = radius(y) + 0.008
+      b.geo(color, new THREE.SphereGeometry(0.018, 12, 8), { pos: [Math.cos(a) * r, y - 0.015, Math.sin(a) * r] })
     }
-    b.geo('glow:bulbs', new THREE.OctahedronGeometry(0.035), { pos: [x, 0.8, z], scale: [0.4, 1, 1] })
-    b.solid(x - 0.18, z - 0.18, x + 0.17, z + 0.18)
-  })
+    b.geo('glow:bulbs', new THREE.OctahedronGeometry(0.032), { pos: [0, 0.7, 0], scale: [1, 1, 0.4] })
+  }))
   b.item('wall-art', { room, name: 'Map and posters' }, () => {
     b.quad('photo:map', [7.392, 1.42, 1.7], [0, 0, 1.24], [0, 0.8, 0], { unit: true })
     // Two finished puzzles on both sides of the map.
@@ -872,9 +874,10 @@ function wardrobe(b, id, L, h = 2.44) {
   const w = (L - 0.04) / 3
   for (let i = 0; i < 3; i++) {
     const x = 0.02 + i * w
-    const z = i === 1 ? -0.045 : -0.015
+    // The middle door runs on the front rail; the outer ones reach a little behind it.
+    const z = i === 1 ? -0.015 : -0.045
     slide(b, `${id}@door-${i + 1}`, 'bedroom', [i === 2 ? -w : w, 0, 0], () => {
-      b.box('frosted', [x, 0.06, z - 0.012], [x + w + (i === 1 ? 0.03 : 0), h - 0.08, z], { grain: false })
+      b.box('frosted', [x - (i === 2 ? 0.03 : 0), 0.06, z - 0.012], [x + w + (i === 0 ? 0.03 : 0), h - 0.08, z], { grain: false })
       // Printed glass: a climbing plant on the outer doors, facing each other, and butterflies on the middle one.
       b.quad(i === 1 ? 'butterflies' : 'vine', [x + 0.025, 0.1, z + 0.0008], [w - 0.05, 0, 0], [0, h - 0.22, 0], { region: i ? [0, 0, 1, 1] : [1, 0, 0, 1] })
       for (const e of [x, x + w - 0.025]) b.box('#c9cccd', [e, 0.06, z - 0.014], [e + 0.025, h - 0.07, z + 0.012])
@@ -935,7 +938,7 @@ function bedroom(b) {
       s.bezierCurveTo(X + reach - 0.25, Z + wide, X + wide + 0.2, Z + wide + 0.05, X + wide + 0.02, Z + wide + 0.35)
       s.bezierCurveTo(X + wide, Z + southEnd - 0.1, X + wide - 0.02, Z + southEnd, X + wide - 0.15, Z + southEnd); s.lineTo(X, Z + southEnd)
     }
-    slab(b, 'maple', 0.735, 0.028, corner(0.62, 1.3, 1.6))
+    slab(b, 'maple', 0.735, 0.028, corner(0.62, 1.15, 1.6))
     // Cabinet under the desk: a drawer over a door.
     b.at(X + 0.52, 0, Z + 1.54, PI / 2, () => {
       const steel = (a, c) => {
@@ -965,9 +968,9 @@ function bedroom(b) {
     })
     // Three double sockets under the desk.
     for (const y of [0.32, 0.42, 0.52]) socket(b, X + 0.002, y, 2.62, PI / 2, 2)
-    b.box('maple', [X + 1.24, 0, Z + 0.03], [X + 1.26, 0.735, Z + 0.48])
+    b.box('maple', [X + 1.09, 0, Z + 0.03], [X + 1.11, 0.735, Z + 0.48])
     b.solid(X, Z, X + 0.62, Z + 1.6)
-    b.solid(X, Z, X + 1.3, Z + 0.5)
+    b.solid(X, Z, X + 1.15, Z + 0.5)
 
     const curvy = (depth, reach, southEnd) => (s) => {
       s.moveTo(X, Z); s.lineTo(X + reach, Z); s.bezierCurveTo(X + reach + 0.05, Z + depth, X + reach - 0.1, Z + depth, X + depth + 0.2, Z + depth)
@@ -1005,10 +1008,7 @@ function bedroom(b) {
       laptop(b, room)
       soft(b, '#232427', [0.27, 0.004, 0.0], [0.33, 0.035, 0.1], 0.016)
     })
-    b.bar('#b9bcbe', [0.72, 0.763, 3.2], [0.72, 1.04, 3.2], 0.007)
-    b.cyl('#b9bcbe', 0.72, 0.763, 3.2, 0.06, 0.008)
-    b.geo('#161618', new THREE.TorusGeometry(0.075, 0.012, 8, 24, PI), { pos: [0.72, 1.0, 3.2], rot: [0, PI / 2, 0] })
-    for (const z of [3.125, 3.275]) b.cyl('#161618', 0.72, 0.965, z, 0.038, 0.035, { rot: [PI / 2, 0, 0] })
+    headphones(b, 0.69, 3.13)
   })
   b.item('office-chair', { room, name: 'Office chair' }, () => {
     b.at(1.95, 0, 3.05, -1.2, () => {
@@ -1033,6 +1033,23 @@ function bedroom(b) {
     b.quad('scratchPoster', [0.498, 1.32, 4.12], [0, 0, -0.46], [0, 0.68, 0], { unit: true })
   })
   b.item('bedroom-radiator', { room, name: 'Radiator' }, () => radiator(b, 0.52, 0.62, 3.46, 3.82))
+}
+
+// Headphones on a hook clamped to the desk post right under the shelf; the cable hangs down along the post.
+function headphones(b, x, z) {
+  const black = '#161618'
+  b.cyl(black, x, 1.152, z, 0.022, 0.034, { sides: 20 })
+  b.bar(black, [x + 0.015, 1.168, z], [x + 0.085, 1.168, z], 0.006, 10)
+  b.bar(black, [x + 0.085, 1.168, z], [x + 0.088, 1.184, z], 0.006, 10)
+  const [cx, cy, r] = [x + 0.055, 1.078, 0.084]
+  b.geo(black, new THREE.TorusGeometry(r, 0.009, 10, 32, PI), { pos: [cx, cy, z], rot: [0, PI / 2, 0], scale: [1, 1, 1.5] })
+  b.geo('#2a2a2d', new THREE.TorusGeometry(r - 0.011, 0.005, 8, 28, PI * 0.8), { pos: [cx, cy, z], rot: [PI * 0.1, PI / 2, 0], scale: [1, 1, 2] })
+  for (const s of [-1, 1]) {
+    b.bar('#a82a2a', [cx, cy, z + s * r], [cx, cy - 0.045, z + s * (r - 0.006)], 0.004, 8)
+    b.geo(black, new THREE.CylinderGeometry(0.041, 0.037, 0.026, 28), { pos: [cx, cy - 0.055, z + s * (r - 0.012)], rot: [s * (PI / 2 - 0.12), 0, 0] })
+    b.geo('#222225', new THREE.TorusGeometry(0.029, 0.012, 10, 28), { pos: [cx, cy - 0.055, z + s * (r - 0.034)], rot: [s * 0.12, 0, 0] })
+  }
+  tube(b, black, [[cx, cy - 0.09, z + r - 0.012], [cx - 0.01, 0.9, z + 0.06], [cx - 0.02, 0.81, z + 0.03], [cx - 0.035, 0.85, z + 0.015], [x + 0.016, 0.95, z + 0.01], [x + 0.016, 0.8, z + 0.008], [x + 0.02, 0.767, z - 0.03], [x - 0.02, 0.767, z - 0.2]], 0.0028)
 }
 
 // Laptop, 31 x 22 cm, standing open; a tap folds the lid down and shows the logo on it.

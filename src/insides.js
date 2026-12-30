@@ -66,11 +66,13 @@ export function hallWardrobe(b, id, room, x1, y0, y1, z1) {
   const shelf = (a, c, y) => b.box(mat, [a, y, z0], [c, y + 0.016, z1 - 0.01])
   b.box('#dcd6c4', [0, y0, 0.002], [x1, y1, z0], { step: 0.25 })
   const at = [0, w, 2 * w, 2 * w + 0.36, x1]
-  for (const x of at.slice(1, 4)) b.box(mat, [x - 0.008, y0, z0], [x + 0.008, y1, z1])
+  for (const x of at.slice(1, 4)) b.box(mat, [x - 0.008, y0, z0], [x + 0.008, 1.93, z1])
+  // One long shelf over all the bays.
+  shelf(0, x1, 1.93)
   const back = [0.07, z1 - 0.09]
 
   let [a, c] = [0.004, w - 0.01]
-  for (const y of [0.45, 1.66, 1.93]) shelf(a, c, y)
+  for (const y of [0.45, 1.66]) shelf(a, c, y)
   b.box('#c39a63', [a + 0.03, 1.948, 0.06], [a + 0.41, 2.12, 0.4])
   b.box('#2b4f9c', [a + 0.05, 2.121, 0.08], [a + 0.36, 2.19, 0.38])
   b.box('#b8232a', [a + 0.44, 1.948, 0.2], [a + 0.55, 2.02, 0.38])
@@ -90,8 +92,7 @@ export function hallWardrobe(b, id, room, x1, y0, y1, z1) {
   for (const [k, y] of [0.27, 0.1].entries()) basket(b, `${id}@shoes-${k + 1}`, room, mat, [a, c], y, z1 - 0.02, 0.4, (floor) => { for (const [i, x] of [0.03, 0.31].entries()) pair(b, ['#15161a', '#22262e', '#2f2620', '#15161a'][k * 2 + i], a + x, floor, -0.34) })
 
   ;[a, c] = [w + 0.009, 2 * w - 0.009]
-  for (const y of [0.3, 1.58, 1.93]) shelf(a, c, y)
-  b.box(mat, [a + 0.28, 1.946, z0], [a + 0.295, y1, z1 - 0.02])
+  for (const y of [0.3, 1.58]) shelf(a, c, y)
   const s = 1.597
   cup(b, '#b3232a', a + 0.11, s, 0.25, 0.1, 0.12)
   cup(b, '#7f181d', a + 0.11, s + 0.12, 0.25, 0.103, 0.012, 0.05)
@@ -106,7 +107,7 @@ export function hallWardrobe(b, id, room, x1, y0, y1, z1) {
   pair(b, '#b9b4aa', a + 0.34, y0 + 0.004, 0.14)
 
   ;[a, c] = [at[2] + 0.009, at[3] - 0.009]
-  for (const y of [1.13, 1.4, 1.66, 1.93]) shelf(a, c, y)
+  for (const y of [1.13, 1.4, 1.66]) shelf(a, c, y)
   cup(b, '#f1ede2', a + 0.08, 1.417, 0.34, 0.036, 0.1, 0.045)
   b.geo('#f1ede2', new THREE.TorusGeometry(0.028, 0.006, 8, 16), { pos: [a + 0.135, 1.47, 0.34] })
   b.geo('#c22b30', new THREE.SphereGeometry(0.015, 10, 8), { pos: [a + 0.08, 1.47, 0.382], scale: [1, 1, 0.4] })
@@ -127,7 +128,7 @@ export function hallWardrobe(b, id, room, x1, y0, y1, z1) {
   })
 
   ;[a, c] = [at[3] + 0.009, at[4]]
-  for (const y of [1.36, 1.93]) shelf(a, c, y)
+  shelf(a, c, 1.36)
   b.box('#2f2a3a', [a + 0.015, 1.377, 0.12], [a + 0.17, 1.6, 0.4])
   b.box('#cfd3d8', [a + 0.03, 1.4, 0.4], [a + 0.155, 1.58, 0.402])
   const boxes = ['#b98a55', '#8a5a3a', '#6e1f2a', '#d9d6cf', '#a87847', '#3b3f46']
@@ -194,8 +195,7 @@ export function bedroomWardrobe(b, id, room, x0, x1, y0, y1, z0, z1) {
   folded(b, ['#d9d4cc', '#5a2440'], a + 0.24, c - 0.02, 1.68, za, zb, 0.045)
   chest(b, id, room, mat, [a, c], 0.41, 3, 0.19, zf, 0.42, fill, 4)
 
-  // Above the shelves: a bright bag and spare bedding.
-  cloth(b, '#c9641f', [x1 - 0.75, 2.02, za], [x1 - 0.2, 2.2, zb - 0.1], 0.07)
+  // Above the shelves: bags and spare bedding.
   cloth(b, '#15161a', [x1 - 0.72, 2.02, zb - 0.12], [x1 - 0.36, 2.12, zb], 0.04)
   cloth(b, '#22345a', [x1 - 0.22, 2.02, za + 0.06], [x1 - 0.03, 2.13, zb], 0.04)
   cloth(b, '#8a5a3a', [x0 + 0.1, 2.02, za], [x0 + 0.6, 2.19, zb], 0.06)

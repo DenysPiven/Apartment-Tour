@@ -4,7 +4,7 @@ import { OBB } from 'three/addons/math/OBB.js'
 import { createReflections, alone } from './reflections.js'
 import { buildScene } from './scene.js'
 import { texture } from './textures.js'
-import { hiddenBy, buildKitchen, inKitchen, DYES, dyed } from './kitchens.js'
+import { hiddenBy, buildKitchen, inKitchen } from './kitchens.js'
 import { LAST, FINISH_NAMES, isPresent, isSlot, finishAt } from './timeline.js'
 
 const LIGHT_RANGE = 4
@@ -71,7 +71,7 @@ export async function createWorld(renderer, scene) {
       else g.translate(-item.group.position.x, 0, -item.group.position.z)
       const slot = isSlot(part.mat) ? part.mat : null
       const mesh = new THREE.Mesh(g, slot ? null : material(part.mat))
-      mesh.userData = { item: part.item, mat: part.mat, dye: part.dye?.split('-')[0] }
+      mesh.userData = { item: part.item, mat: part.mat }
       const halo = new THREE.Mesh(g, slot ? glowFinish : glowItem)
       halo.visible = false
       halo.renderOrder = 2
@@ -91,10 +91,7 @@ export async function createWorld(renderer, scene) {
     for (let i = 0; i < count; i++) if (inKitchen(position[i * 3], position[i * 3 + 1], position[i * 3 + 2])) relit.push(start + i)
   }
 
-  // The kitchen set on trial. It belongs to today's flat, so other stages never show it.
-  let choice = 'empty'
-  // Color name of every dyed part of the new kitchen.
-  const colors = Object.fromEntries(Object.entries(DYES).map(([id, { start }]) => [id, start]))
+  // The new kitchen belongs to today's flat, so other stages never show it.
   let set = null
   // Doors and drawers of the set and of the fridge: item → how far open it is and should be.
   const fronts = new Map()
@@ -104,27 +101,27 @@ export async function createWorld(renderer, scene) {
     else if (meta.move) fronts.set(id, { id, ...meta.move, blind: meta.blind, holder, home: holder.position.clone(), value: meta.move.start ?? 0, target: meta.move.start ?? 0 })
   }
   for (const item of items.values()) addFront(item)
-  function mountKitchen(id, source) {
-    if ((set?.id ?? 'empty') === id) return
+  function mountKitchen(id, source, mark) {
+    if ((set?.id ?? null) === id) return
     if (set) {
       root.remove(set.group)
       for (const { item, mesh } of set.parts) { mesh.geometry.dispose(); items.delete(item); fronts.delete(item) }
       set = null
     }
-    if (id === 'empty') return
-    set = { id, group: new THREE.Group(), parts: [], hidden: hiddenBy(id), solids: source.solids, pins: source.pins }
+    if (!id) return
+    set = { id, group: new THREE.Group(), parts: [], hidden: hiddenBy(id), solids: source.solids }
     mount(source, set.parts, set.group)
     root.add(set.group)
     const now = performance.now()
     for (const { item: name } of set.parts) {
       const item = items.get(name)
-      item.drop = { at: now + 160 * (item.meta.wave ?? 0) }
+      item.drop = mark ? { at: now + 160 * (item.meta.wave ?? 0) } : null
       addFront(item)
     }
   }
 
   const mirrors = [
-    { item: 'hall-wardrobe@door-2', w: 0.535, h: 2.16, pos: [4.103, 1.18, 5.808], ry: Math.PI },
+    { item: 'hall-wardrobe@door-2', w: 0.535, h: 2.16, pos: [4.103, 1.18, 5.778], ry: Math.PI },
     { item: 'hall-stand@mirror', w: 0.416, h: 1.104, pos: [5.95, 1.405, 6.097], ry: Math.PI },
     { item: 'bath-vanity@mirror', w: 0.37, h: 0.8, pos: [9.015, 1.58, 4.522], ry: 0 },
   ].map(({ item, w, h, pos, ry }) => {
@@ -178,21 +175,6 @@ export async function createWorld(renderer, scene) {
     for (const { mat, mesh } of parts) if (mat === 'ceiling') mesh.visible = !top
   }
 
-  // Gives the dyed parts of the set their colors. The baked light stays as it is.
-  function paintDyes() {
-    for (const part of set?.parts ?? []) {
-      if (!part.dye) continue
-      const { mat, tint } = dyed(part.dye, colors[part.dye.split('-')[0]])
-      part.mesh.material = material(mat)
-      const color = part.mesh.geometry.attributes.color
-      part.tint = part.tint.map((old, i) => {
-        color.array[i] *= tint[i % 3] / old
-        return tint[i % 3]
-      })
-      color.needsUpdate = true
-    }
-  }
-
   // Boxes around everything that moves, to find out what would run into what.
   const pose = (mover, v) => {
     if (mover.groups) return new THREE.Matrix4().makeRotationY(mover.angle * v).setPosition(mover.pivot[0], 0, mover.pivot[1])
@@ -241,22 +223,19 @@ export async function createWorld(renderer, scene) {
   const world = {
     root, items, doors, fronts,
     get solids() { return set ? [...built.solids, ...set.solids] : built.solids },
-    get kitchen() { return choice },
-    get colors() { return colors },
-    get pins() { return set?.pins ?? [] },
     get stage() { return stage },
     isHidden: (id) => id !== 'shell' && !shows(id),
 
     // Returns what is new at this stage, or null when a later call replaced this one.
     async setStage(next, { mark = true } = {}) {
       const ticket = ++request
-      const wanted = next === LAST ? choice : 'empty'
-      const [base, local] = await Promise.all([loadLight(next), wanted === 'empty' ? null : loadLight(`kitchen-${wanted}`)])
+      const wanted = next === LAST ? 'new' : null
+      const [base, local] = await Promise.all([loadLight(next), wanted && loadLight(`kitchen-${wanted}`)])
       if (ticket !== request) return null
-      const source = wanted === 'empty' ? null : buildKitchen(wanted)
+      const source = wanted && buildKitchen(wanted)
       if (source && local.length !== 3 * source.parts.reduce((n, p) => n + p.position.length / 3, relit.length)) throw new Error(`Light of ${wanted} is out of date, bake it again`)
       stage = next
-      mountKitchen(wanted, source)
+      mountKitchen(wanted, source, mark)
       let light = base
       if (local) {
         light = base.slice()
@@ -287,7 +266,6 @@ export async function createWorld(renderer, scene) {
         for (let i = 0, k = part.start * 3; i < part.count * 3; i++, k++) array[i] = scale[light[k]] * part.tint[i]
         part.mesh.geometry.attributes.color.needsUpdate = true
       }
-      paintDyes()
       for (const part of set?.parts ?? []) {
         const { array } = part.mesh.geometry.attributes.color
         for (let i = 0, k = (relit.length + part.start) * 3; i < part.count * 3; i++, k++) array[i] = scale[local[k]] * part.tint[i]
@@ -299,40 +277,12 @@ export async function createWorld(renderer, scene) {
       return { items: fresh, finishes: [...finishes.values()] }
     },
 
-    // Tries a kitchen set on. When its light cannot be loaded, the previous one stays.
-    async setKitchen(id) {
-      const previous = choice
-      choice = id
-      try {
-        return await world.setStage(stage, { mark: false })
-      } catch (error) {
-        // A later choice is already on its way.
-        if (choice !== id) return null
-        choice = previous
-        throw error
-      }
-    },
-
     // Ceilings and lamps hide for the top view; walls facing away are culled, so the rooms open up by themselves.
     setTopView(on) { top = on; refresh() },
 
     updateMirrors(camera, active) {
       for (const m of mirrors) m.visible = active && isPresent(m.userData.item, stage) && m.userData.at.distanceTo(camera.position) < 4.2
       reflections.update(camera, active, shows)
-    },
-
-    // Repaints a part of the new kitchen in the named color, or in the next one.
-    dye(id, name) {
-      const names = Object.keys(DYES[id].colors)
-      colors[id] = names.includes(name) ? name : names[(names.indexOf(colors[id]) + 1) % names.length]
-      paintDyes()
-    },
-
-    // Which part of the new kitchen was tapped. Grates, glass and dials count as the part right behind them.
-    dyeAt(hits) {
-      const near = hits.filter((h) => h.distance < hits[0].distance + 0.12)
-      return near.find((h) => h.object.userData.dye)?.object.userData.dye
-        ?? set?.parts.find((p) => p.dye && p.item === hits[0].object.userData.item && p.item.startsWith('set-front-'))?.dye.split('-')[0]
     },
 
     toggleDoor(id) {
@@ -343,8 +293,10 @@ export async function createWorld(renderer, scene) {
 
     // Opens or closes a cabinet front; false when the item is not one.
     toggleFront(id) {
-      const front = fronts.get(items.get(id)?.meta.opens ?? id)
+      let front = fronts.get(items.get(id)?.meta.opens ?? id)
       if (!front) return false
+      // A sliding door that hides behind the tapped one comes back out.
+      if (front.rail && !front.target) front = [...fronts.values()].find((f) => f !== front && f.rail === front.rail && f.target && reach(f, 1).center.distanceTo(reach(front, 0).center) < 0.1) ?? front
       if (!front.target) clear(front)
       // Drawers go back in before a sliding door passes in front of them.
       if (front.rail) front.after = tidy(front)
@@ -354,11 +306,11 @@ export async function createWorld(renderer, scene) {
       return true
     },
 
-    // Lowers a blind, or rolls it up when it is all the way down. A tap on the pane behind counts too.
+    // Moves a blind on: up, half way, all the way down, and up again. A tap on the pane behind counts too.
     toggleBlind(id, y) {
       const { blind, blindFrom = 0 } = items.get(id)?.meta ?? {}
       if (!blind || y < blindFrom || !shows(blind)) return false
-      for (const front of fronts.values()) if (front.blind === blind) front.target = front.target < 1 ? 1 : 0
+      for (const front of fronts.values()) if (front.blind === blind) front.target = front.target < 0.5 ? 0.5 : front.target < 1 ? 1 : 0
       return true
     },
 

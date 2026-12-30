@@ -1,6 +1,6 @@
 // Renders the kitchen with a local Chrome, for checking changes.
 // Usage: node tools/shots.mjs [folder] [width] [height] [x,z,yaw,pitch,y] [id ...]   (shots by default)
-// OPEN=1 shows every door and drawer open; COLORS='{"lower":"Brown"}' repaints parts.
+// OPEN=1 shows every door and drawer open.
 import { createServer } from 'vite'
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -22,8 +22,7 @@ const script = `
   const [x, z, yaw, pitch, y] = [${pose}]
   for (const { id } of KITCHENS) {
     if (only.length && !only.includes(id)) continue
-    await world.setKitchen(id)
-    for (const [part, color] of Object.entries(${process.env.COLORS ?? '{}'})) world.dye(part, color)
+    await world.setStage(17, { mark: false })
     const open = ${JSON.stringify(process.env.OPEN ?? '')}
     if (open) for (const f of [...world.fronts.values(), ...world.doors.values()]) if (open !== '1' ? new RegExp(open).test(f.id) : !f.rail || f.shift[0] + f.shift[2] < 0) f.value = f.target = 1
     world.tick(performance.now() + 60000)

@@ -43,7 +43,7 @@ export const DOORS = {
   balconyWindow4: { pivot: [2.825, 0.37], angle: 1.4, latch: true },
   livingWindow: { pivot: [5.765, 0.36], angle: 1.35, latch: true },
   kitchenWindow: { pivot: [9.465, 0.36], angle: 1.35, latch: true },
-  balconyLiving: { pivot: [3.0, 0.52], angle: 1.3, solid: 'balconyLiving' },
+  balconyLiving: { pivot: [3.0, 0.52], angle: 1.45, solid: 'balconyLiving' },
   balconyBedroom: { pivot: [2.37, 1.62], angle: 1.25, solid: 'balconyBedroom' },
 }
 

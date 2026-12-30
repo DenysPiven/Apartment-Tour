@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Builder } from './builder.js'
 
-// Kitchen sets to try on the empty east wall. All of them respect what is already in the wall: the gas pipe by the window,
+// The new kitchen on the east wall. It respects what is already in the wall: the gas pipe by the window,
 // the hood socket at z 1.55 and the water at the sink. The dishwasher stands between the oven and the sink.
 const PI = Math.PI
 const WALL = 9.938
@@ -14,40 +14,22 @@ const BLACK = '#17181a'
 const STEEL = '#b9bdc0'
 
 // `hides` lists parts of the flat that make way for the set.
-export const KITCHENS = [
-  { id: 'new', name: 'New', hides: ['cornice-kitchen'], build: newKitchen, lit: true },
-  { id: 'old', name: 'Old', note: 'As it was until 2026, for comparison.', hides: ['kitchen-backsplash'], build: oldKitchen },
-  { id: 'empty', name: 'Empty wall', note: 'The wall as it is today.' },
-]
+export const KITCHENS = [{ id: 'new', hides: ['cornice-kitchen'], build: newKitchen, lit: true }]
 
 const kitchenOf = (id) => KITCHENS.find((k) => k.id === id)
 export const hiddenBy = (id) => new Set(kitchenOf(id).hides)
 
-// The colors of the flat. `edge` is the line in the gap between two fronts, `mat` a stone instead of plain paint.
+// Paint of every part. `edge` is the line in the gap between two fronts, `mat` a stone instead of plain paint.
 const WHITE = { color: '#f1f0ed', edge: '#8f8d88' }
-const BROWN = { color: '#4a3325', edge: '#141414' }
 const DARK = { color: '#1d1e20', edge: '#0c0c0d' }
-const trio = { White: WHITE, Brown: BROWN, Black: DARK }
-// Parts of the new kitchen that change color when tapped. The first color named is where each one starts.
-export const DYES = {
-  lower: { name: 'Lower', start: 'White', colors: trio },
-  upper: { name: 'Upper', start: 'White', colors: trio },
-  handles: { name: 'Handles', start: 'Black', colors: trio },
-  top: { name: 'Worktop', start: 'Brown', colors: { ...trio, White: { ...WHITE, mat: 'quartz' }, Brown: { ...BROWN, mat: 'stoneTop' } } },
-  sink: { name: 'Sink', start: 'Black', colors: trio },
-  tap: { name: 'Tap', start: 'Black', colors: { Black: DARK, Silver: { color: STEEL } } },
-  hob: { name: 'Hob', start: 'Black', colors: trio },
-  oven: { name: 'Oven', start: 'Black', colors: trio },
-  hood: { name: 'Hood', start: 'White', colors: trio },
-  microwave: { name: 'Microwave', start: 'Black', colors: trio },
-}
-const LOWER = 'dye:lower'
-const RAISED = 'dye:upper'
+const PAINTS = { lower: WHITE, upper: WHITE, handles: DARK, top: { color: '#4a3325', edge: '#141414', mat: 'stoneTop' }, sink: DARK, tap: DARK, hob: DARK, oven: DARK, hood: DARK, microwave: DARK }
+const LOWER = 'paint:lower'
+const RAISED = 'paint:upper'
 
-// Material and tint of a dyed part in the named color.
-export function dyed(dye, name) {
-  const [id, edge] = dye.split('-')
-  const { color, mat, edge: line } = DYES[id].colors[name]
+// Material and tint of a painted part.
+function painted(name) {
+  const [id, edge] = name.split('-')
+  const { color, mat, edge: line } = PAINTS[id]
   const { r, g, b } = new THREE.Color(edge ? line : mat ? '#ffffff' : color)
   return { mat: mat && !edge ? mat : 'paint', tint: [r, g, b] }
 }
@@ -206,7 +188,7 @@ function grates(b, y, z0, z1, x0 = 9.44, x1 = 9.86) {
 // The flat has a gas riser, so every set cooks on gas.
 function hob(b, z0, z1) {
   const m = (z0 + z1) / 2
-  box(b, 'dye:hob', 9.385, TOP, z0, 9.9, TOP + 0.007, z1)
+  box(b, 'paint:hob', 9.385, TOP, z0, 9.9, TOP + 0.007, z1)
   grates(b, TOP + 0.007, z0, z1, 9.46, 9.88)
   // Black knobs in a row along the front edge, each with a light mark.
   for (let i = 0; i < 4; i++) {
@@ -410,7 +392,7 @@ function ovenUnit(b, x, y0, y1, z0, z1) {
   const [mid, y, top] = [(z0 + z1) / 2, y1 - 0.06, y1 - 0.115]
   const dark = '#3b3d41'
   hollow(b, dark, x - 0.004, WALL - 0.03, y0, top, z0 + 0.002, z1 - 0.002, { inner: dark })
-  box(b, 'dye:oven', x - 0.004, top, z0 + 0.002, WALL - 0.03, y1 - 0.002, z1 - 0.002)
+  box(b, 'paint:oven', x - 0.004, top, z0 + 0.002, WALL - 0.03, y1 - 0.002, z1 - 0.002)
   for (const z of [mid - 0.17, mid + 0.17]) {
     b.cyl(BLACK, x - 0.016, y - 0.012, z, 0.02, 0.024, { rot: [0, 0, PI / 2], sides: 20 })
     box(b, '#c9ccce', x - 0.0285, y + 0.002, z - 0.001, x - 0.028, y + 0.017, z + 0.001)
@@ -422,7 +404,7 @@ function ovenUnit(b, x, y0, y1, z0, z1) {
   box(b, '#1f2022', x + 0.05, y0 + 0.07, z0 + 0.04, WALL - 0.07, y0 + 0.085, z1 - 0.04)
   moving(b, 'down', x - 0.004, y0, top, z0, z1, 0, () => {
     box(b, 'steel', x - 0.002, y0 + 0.002, z0 + 0.004, x + 0.016, top - 0.002, z1 - 0.004)
-    box(b, 'dye:oven', x - 0.007, y0 + 0.002, z0 + 0.004, x - 0.002, top - 0.002, z1 - 0.004)
+    box(b, 'paint:oven', x - 0.007, y0 + 0.002, z0 + 0.004, x - 0.002, top - 0.002, z1 - 0.004)
     box(b, 'night', x - 0.008, y0 + 0.07, z0 + 0.07, x - 0.007, top - 0.1, z1 - 0.07)
     box(b, '#2a2b2e', x + 0.016, y0 + 0.05, z0 + 0.05, x + 0.018, top - 0.05, z1 - 0.05)
     b.bar(BLACK, [x - 0.045, top - 0.035, z0 + 0.06], [x - 0.045, top - 0.035, z1 - 0.06], 0.008, 10)
@@ -485,10 +467,34 @@ function wallUnit(b, S, mat, z0, z1, y0, y1, doors, { glass = false, load = true
   for (const [a, c, place, hinge] of doors) door(b, S, mat, UPPER, y0, y1, a, c, place, hinge, 2, { glass })
 }
 
+// Slim hood under its cabinet: the black body stays, the front with the grease filter pulls out over the hob.
+function hood(b, room, z0, z1) {
+  const [x, y0, y1, paint] = [UPPER - 0.03, 1.545, 1.6, 'paint:hood']
+  const pull = 0.24
+  b.item('set-hood', { room, wave: 2, opens: 'set-front-hood' }, () => {
+    box(b, paint, x + 0.024, 1.574, z0, WALL, y1, z1)
+    for (const [a, c] of [[z0, z0 + 0.014], [z1 - 0.014, z1]]) box(b, paint, x + 0.024, y0, a, 9.86, 1.574, c)
+    box(b, paint, 9.86, y0, z0, WALL, 1.574, z1)
+    box(b, 'lamp', 9.88, y0 - 0.003, z0 + 0.12, 9.9, y0, z1 - 0.12)
+  })
+  b.item('set-front-hood', { room, wave: 2, move: { pivot: [x, y0, z0], shift: [-pull, 0, 0] } }, () => {
+    const [a, c, end] = [z0 + 0.016, z1 - 0.016, x + 0.024 + pull + 0.02]
+    box(b, paint, x, y0, z0, x + 0.022, y1 - 0.002, z1)
+    box(b, '#3a3c40', x - 0.001, y0 + 0.009, z0 + 0.012, x, y0 + 0.012, z1 - 0.012)
+    box(b, paint, x + 0.022, y0 + 0.017, a, end, y0 + 0.027, c)
+    // Two metal filters with slots and a latch each.
+    const m = (z0 + z1) / 2
+    for (const [f, g] of [[a + 0.012, m - 0.006], [m + 0.006, c - 0.012]]) {
+      box(b, '#a6aaad', x + 0.034, y0 + 0.011, f, end - 0.012, y0 + 0.017, g)
+      for (let i = 0; i < 9; i++) box(b, '#5d6165', x + 0.05 + i * 0.024, y0 + 0.01, f + 0.012, x + 0.06 + i * 0.024, y0 + 0.011, g - 0.012)
+    }
+  })
+}
+
 // Our kitchen: the old layout made new. Glass only at the far right, lift-up panels to the ceiling.
 function newKitchen(b) {
   const room = 'kitchen'
-  const S = { metal: 'dye:handles', grid: true }
+  const S = { metal: 'paint:handles', grid: true }
   const end = Z[5]
   // Middle of the sink unit and the cut-out for the bowl.
   const mid = (Z[3] + Z[4]) / 2
@@ -523,9 +529,9 @@ function newKitchen(b) {
   })
 
   b.item('set-top', { room, wave: 1 }, () => {
-    worktop(b, 'dye:top', 0.496, 3.514, hole)
-    basin(b, 'dye:sink', hole)
-    filterTap(b, 9.86, mid, 'dye:tap')
+    worktop(b, 'paint:top', 0.496, 3.514, hole)
+    basin(b, 'paint:sink', hole)
+    filterTap(b, 9.86, mid, 'paint:tap')
     hob(b, Z[1] + 0.015, Z[2] - 0.015)
   })
 
@@ -535,8 +541,6 @@ function newKitchen(b) {
     // Hood between the window and the shelves.
     wallUnit(b, S, RAISED, Z[1], Z[2], 1.6, high, [[Z[1], Z[2], 'bottom', 'up']], { load: false })
     b.cyl('#b4b7b9', 9.79, 1.616, (Z[1] + Z[2]) / 2, 0.06, high - 1.632, { sides: 18 })
-    box(b, 'dye:hood', UPPER - 0.03, 1.55, Z[1] + 0.002, WALL, 1.6, Z[2] - 0.002)
-    box(b, 'lamp', 9.7, 1.546, Z[1] + 0.12, 9.72, 1.549, Z[2] - 0.12)
     // As in the old kitchen, only the pair at the far right is glazed.
     for (const i of [2, 3, 4]) {
       const [z0, z1] = [Z[i], Z[i + 1]]
@@ -547,6 +551,8 @@ function newKitchen(b) {
     for (const [z0, z1] of [[Z[0], Z[1]], [Z[2], end]]) box(b, 'lamp', 9.71, SHELF - 0.006, z0 + 0.04, 9.725, SHELF - 0.001, z1 - 0.04)
   })
 
+  hood(b, room, Z[1] + 0.002, Z[2] - 0.002)
+
   b.item('set-things', { room, wave: 3 }, () => {
     // Chopping board, oil and a plant.
     b.geo('oak', new THREE.BoxGeometry(0.018, 0.32, 0.22, 1, 3, 2), { pos: [9.888, TOP + 0.158, 2.1], rot: [0, 0, -0.16] })
@@ -556,14 +562,7 @@ function newKitchen(b) {
     for (const z of [3.05, 3.16]) cup(b, 9.68, 1.13, z)
     plant(b, 9.62, TOP, 0.67, 0.9)
   })
-  b.item('set-microwave', { room, wave: 3 }, () => microwave(b, 9.5, TOP + 0.012, 1.13, 2.95, 3.43, 'dye:microwave', 0.36))
-  return [
-    { label: 'Dishwasher', point: [FRONT, 0.45, (Z[2] + Z[3]) / 2] },
-    { label: 'Oven', point: [FRONT, 0.5, 1.19] },
-    { label: 'Water filter', point: [9.86, 1.0, mid - 0.075] },
-    { label: 'Microwave', point: [9.5, 1.0, 3.17] },
-    { label: 'Glass shelves', point: [UPPER, 1.95, 3.09] },
-  ]
+  b.item('set-microwave', { room, wave: 3 }, () => microwave(b, 9.5, TOP + 0.012, 1.13, 2.95, 3.43, 'paint:microwave', 0.36))
 }
 
 // The old set from the photos: dark arched doors with porcelain handles, a white cooker, a steel sink and glazed cabinets.
@@ -622,21 +621,15 @@ export function oldKitchenParts(b) {
   b.solid(9.35, 0.5, 9.95, 3.51)
 }
 
-function oldKitchen(b) {
-  b.item('set-old', { room: 'kitchen' }, () => oldKitchenParts(b))
-  return []
-}
-
 // Same output as buildScene, but only for one kitchen set.
 export function buildKitchen(id) {
   const b = new Builder()
   b.seed = 90210
-  const pins = kitchenOf(id).build?.(b) ?? []
+  kitchenOf(id).build(b)
   const parts = [...b.parts.values()]
   for (const part of parts) {
-    if (part.mat.startsWith('dye:')) {
-      part.dye = part.mat.slice(4)
-      const { mat, tint } = dyed(part.dye, DYES[part.dye.split('-')[0]].start)
+    if (part.mat.startsWith('paint:')) {
+      const { mat, tint } = painted(part.mat.slice(6))
       part.mat = mat
       part.tint = part.tint.map((_, i) => tint[i % 3])
     }
@@ -650,5 +643,5 @@ export function buildKitchen(id) {
     // A drawer is lit as if pulled out, except for its face.
     if (move?.shift) for (let i = 0; i < part.position.length; i += 3) if (part.position[i] > FRONT + 0.0205) part.sample[i] += move.shift[0]
   }
-  return { parts, items: b.items, solids: b.solids, pins }
+  return { parts, items: b.items, solids: b.solids }
 }
