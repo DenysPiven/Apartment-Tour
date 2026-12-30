@@ -84,7 +84,7 @@ button:focus-visible { outline: 2px solid #ffb443; outline-offset: 2px; }
 #kitchen-colors[hidden] { display: none; }
 #kitchen-colors button { min-height: 60px; padding: 6px 0; display: grid; justify-items: center; gap: 5px; background: none; color: #f4eee2; font-size: 13px; line-height: 1.2; border-radius: 6px; }
 #kitchen-colors button:active { background: #3b332d; }
-#kitchen-colors i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #a89c8b; transition: background-color .25s; }
+#kitchen-colors i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #a89c8b; }
 #kitchen-list { display: flex; gap: 8px; margin-top: 10px; padding: 0 calc(env(safe-area-inset-right) + 20px) 0 calc(env(safe-area-inset-left) + 20px); }
 #kitchen-list button { min-height: 44px; padding: 0 14px; background: none; color: #cfc5b4; border: 1px solid #6d6257; border-radius: 6px; font-size: 15px; }
 #kitchen-list [aria-pressed='true'] { color: #ffb443; border-color: #ffb443; }
