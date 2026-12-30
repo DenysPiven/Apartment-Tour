@@ -19,23 +19,23 @@ export const KITCHENS = [
   { id: 'empty', name: 'Empty', note: 'The wall as it is today.' },
   {
     id: 'white-stone', name: 'White with dark stone', note: 'The old layout made new, mid-range: film-coated fronts, dark laminate worktop, glass only on the right, lift-up panels to the ceiling.',
-    base: '#f1f0ed', door: 'frame', handle: 'bow', metal: BLACK, tap: STEEL, hoodColor: '#ecebe7', top: 'stoneTop', grid: true, hob: 'black', led: true, mezzanine: true,
+    base: '#f1f0ed', door: 'frame', handle: 'bow', metal: BLACK, tap: STEEL, hoodColor: '#ecebe7', top: 'stoneTop', grid: true, led: true, mezzanine: true,
   },
   {
     id: 'handleless', name: 'Plain white with dark stone', note: 'The same with smooth fronts, no handles and cabinets up to the ceiling. Costs more.',
-    base: '#f2f1ee', handle: 'none', metal: STEEL, hoodColor: '#ecebe7', top: 'stoneTop', grid: true, hob: 'black', high: true, led: true,
+    base: '#f2f1ee', handle: 'none', metal: STEEL, hoodColor: '#ecebe7', top: 'stoneTop', grid: true, high: true, led: true,
   },
   {
     id: 'showroom-oak', name: 'White and oak', note: 'From the showroom photo. Oven and microwave in a tall unit.',
-    base: '#f3f3f2', handle: 'bar', metal: '#3a3b3e', tap: STEEL, top: 'sonoma', hob: 'black', tall: true,
+    base: '#f3f3f2', handle: 'bar', metal: '#3a3b3e', tap: STEEL, top: 'sonoma', tall: true,
   },
   {
-    id: 'showroom-frame', name: 'White frames and oak', note: 'From the showroom photo. Glazed doors with bars, white hob.',
+    id: 'showroom-frame', name: 'White frames and oak', note: 'From the showroom photo. Glazed doors with bars, white gas hob.',
     base: '#f1f1ef', door: 'frame', handle: 'bow', metal: BLACK, top: 'sonoma', hob: 'white', grid: true, crown: true,
   },
   {
     id: 'renewed', name: 'The old one, made new', note: 'Same dark wood and layout, with a built-in oven and dishwasher.',
-    base: 'mahogany', door: 'arch', handle: 'bow', metal: BRASS, top: 'quartz', hob: 'gas', led: true, crown: true,
+    base: 'mahogany', door: 'arch', handle: 'bow', metal: BRASS, top: 'quartz', led: true, crown: true,
   },
   {
     id: 'concept', name: 'White and walnut', note: 'From the concept picture. Walnut worktop, light under the cabinets.',
@@ -43,27 +43,27 @@ export const KITCHENS = [
   },
   {
     id: 'graphite', name: 'Graphite and oak', note: 'Dark below, warm wood above, light under the cabinets.',
-    base: '#36383b', upper: 'sonoma', handle: 'none', metal: BLACK, top: 'quartz', hob: 'black', led: true,
+    base: '#36383b', upper: 'sonoma', handle: 'none', metal: BLACK, top: 'quartz', led: true,
   },
   {
     id: 'sage', name: 'Sage with brass', note: 'Framed fronts, brass knobs, oak worktop.',
-    base: '#8c9a82', door: 'frame', handle: 'knob', metal: BRASS, top: 'sonoma', hob: 'gas', crown: true,
+    base: '#8c9a82', door: 'frame', handle: 'knob', metal: BRASS, top: 'sonoma', crown: true,
   },
   {
     id: 'navy', name: 'Navy and white', note: 'Blue below, white above, brass handles.',
-    base: '#2f3d52', upper: '#efeeea', door: 'frame', handle: 'bow', metal: BRASS, top: 'quartz', hob: 'gas', grid: true, led: true,
+    base: '#2f3d52', upper: '#efeeea', door: 'frame', handle: 'bow', metal: BRASS, top: 'quartz', grid: true, led: true,
   },
   {
     id: 'wenge', name: 'Wenge and cream', note: 'Matches the doors and skirting of the flat.',
-    base: 'wenge', upper: '#e8e0cf', handle: 'long', metal: STEEL, top: 'quartz', hob: 'black', led: true,
+    base: 'wenge', upper: '#e8e0cf', handle: 'long', metal: STEEL, top: 'quartz', led: true,
   },
   {
     id: 'loft', name: 'Loft with open shelves', note: 'Black fronts and wooden shelves instead of upper cabinets.',
-    base: '#35373a', handle: 'lip', metal: BRASS, top: 'walnut', hob: 'gas', open: true, tall: true,
+    base: '#35373a', handle: 'lip', metal: BRASS, top: 'walnut', open: true, tall: true,
   },
   {
     id: 'mint', name: 'Mint', note: 'From the photo: mint wood, long rails, frosted lift-up doors.',
-    base: 'mint', handle: 'long', metal: STEEL, top: 'travertine', hob: 'black', frosted: true,
+    base: 'mint', handle: 'long', metal: STEEL, top: 'travertine', frosted: true,
   },
   { id: 'old', name: 'The old kitchen', note: 'As it was until 2026, for comparison.', hides: ['kitchen-backsplash'], build: oldKitchen },
 ]
@@ -260,18 +260,11 @@ function grates(b, y, z0, z1, x0 = 9.44, x1 = 9.86) {
   }
 }
 
+// Gas on glass: the flat has a gas riser, so every set cooks on gas.
 function hob(b, S, z0, z1) {
-  if (S.hob === 'gas') {
-    box(b, 'gloss', 9.41, TOP, z0, 9.89, TOP + 0.007, z1)
-    grates(b, TOP + 0.007, z0, z1 - 0.06, 9.44, 9.86)
-    for (let i = 0; i < 4; i++) b.cyl(S.metal === BRASS ? BRASS : '#c9ccce', 9.49 + i * 0.1, TOP + 0.007, z1 - 0.035, 0.016, 0.02, { sides: 16 })
-    return
-  }
-  const white = S.hob === 'white'
-  box(b, white ? '#eef0f0' : 'gloss', 9.41, TOP, z0, 9.89, TOP + 0.006, z1)
-  for (const [x, z, r] of [[9.54, z0 + 0.15, 0.09], [9.54, z1 - 0.15, 0.07], [9.76, z0 + 0.15, 0.07], [9.76, z1 - 0.15, 0.09]]) {
-    b.geo(white ? '#a7abad' : '#6c6f72', new THREE.TorusGeometry(r, 0.0012, 4, 36), { pos: [x, TOP + 0.006, z], rot: [PI / 2, 0, 0] })
-  }
+  box(b, S.hob === 'white' ? '#eef0f0' : 'gloss', 9.41, TOP, z0, 9.89, TOP + 0.007, z1)
+  grates(b, TOP + 0.007, z0, z1 - 0.06, 9.44, 9.86)
+  for (let i = 0; i < 4; i++) b.cyl(S.metal === BRASS ? BRASS : '#c9ccce', 9.49 + i * 0.1, TOP + 0.007, z1 - 0.035, 0.016, 0.02, { sides: 16 })
 }
 
 // Free-standing cooker with its own hob.
