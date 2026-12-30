@@ -1205,10 +1205,10 @@ function foldedCampChair(b) {
 function balcony(b) {
   const room = 'balcony'
   b.item('balcony-sockets', { room, quiet: true }, () => {
-    // To the left of the living room door, and four sockets in the corner behind the rack.
-    lightSwitch(b, 2.898, 0.95, 1.375, -PI / 2)
-    socket(b, 2.898, 0.3, 1.375, -PI / 2)
-    socket(b, 0.72, 1.12, 1.498, PI, 4)
+    // In the corner to the left of the living room door, on the bedroom wall, and four sockets low behind the rack.
+    lightSwitch(b, 2.74, 0.95, 1.498, PI)
+    socket(b, 2.74, 0.3, 1.498, PI)
+    socket(b, 0.72, 0.3, 1.498, PI, 4)
   })
   // The rack stands right behind the folded chair, which touches the window frame.
   b.item('balcony-rack', { room, name: 'Storage rack' }, () => b.at(0, 0, -0.115, 0, () => {
