@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { OBB } from 'three/addons/math/OBB.js'
+import { createReflections, alone } from './reflections.js'
 import { buildScene } from './scene.js'
 import { texture } from './textures.js'
 import { hiddenBy, buildKitchen, inKitchen, DYES, dyed } from './kitchens.js'
@@ -7,8 +9,6 @@ import { LAST, FINISH_NAMES, isPresent, isSlot, finishAt } from './timeline.js'
 
 const LIGHT_RANGE = 4
 const EXPOSURE = 5.3
-// Reflectivity of glossy finishes against a captured room cubemap.
-const GLOSS = { gloss: 0.1, night: 0.06, steel: 0.05, glass: 0.4 }
 const FLAT_COLORS = { lampBody: '#8d8d8c', gloss: '#0b0b0c', night: '#0a0d13', mirrorBack: '#8a8d8c' }
 
 export async function createWorld(renderer, scene) {
@@ -49,12 +49,12 @@ export async function createWorld(renderer, scene) {
         const group = new THREE.Group()
         group.name = part.item
         let holder = group
+        if (meta.door) group.position.set(built.doors[meta.door].pivot[0], 0, built.doors[meta.door].pivot[1])
         if (meta.move) {
           holder = new THREE.Group()
-          holder.position.set(...meta.move.pivot)
+          holder.position.set(...meta.move.pivot).sub(group.position)
           group.add(holder)
         }
-        if (meta.door) group.position.set(built.doors[meta.door].pivot[0], 0, built.doors[meta.door].pivot[1])
         parent.add(group)
         items.set(part.item, { id: part.item, meta, group, holder, drop: null, center: new THREE.Vector3(), box: new THREE.Box3() })
       }
@@ -67,7 +67,7 @@ export async function createWorld(renderer, scene) {
       g.setIndex(part.index)
       g.computeBoundingBox()
       item.box.union(g.boundingBox)
-      if (item.meta.move) g.translate(...item.holder.position.toArray().map((v) => -v))
+      if (item.meta.move) g.translate(...item.meta.move.pivot.map((v) => -v))
       else g.translate(-item.group.position.x, 0, -item.group.position.z)
       const slot = isSlot(part.mat) ? part.mat : null
       const mesh = new THREE.Mesh(g, slot ? null : material(part.mat))
@@ -98,7 +98,11 @@ export async function createWorld(renderer, scene) {
   let set = null
   // Doors and drawers of the set and of the fridge: item → how far open it is and should be.
   const fronts = new Map()
-  const addFront = ({ id, meta, holder }) => { if (meta.move) fronts.set(id, { ...meta.move, holder, value: 0, target: 0 }) }
+  const latches = []
+  const addFront = ({ id, meta, holder }) => {
+    if (meta.move?.latch) latches.push({ ...meta.move, holder })
+    else if (meta.move) fronts.set(id, { id, ...meta.move, blind: meta.blind, holder, home: holder.position.clone(), value: meta.move.start ?? 0, target: meta.move.start ?? 0 })
+  }
   for (const item of items.values()) addFront(item)
   function mountKitchen(id, source) {
     if ((set?.id ?? 'empty') === id) return
@@ -120,18 +124,26 @@ export async function createWorld(renderer, scene) {
   }
 
   const mirrors = [
-    { item: 'hall-wardrobe', w: 0.535, h: 2.16, pos: [4.103, 1.18, 5.808], ry: Math.PI },
-    { item: 'hall-stand', w: 0.4, h: 1.09, pos: [5.95, 1.405, 6.095], ry: Math.PI },
-    { item: 'bath-vanity', w: 0.37, h: 0.8, pos: [9.015, 1.58, 4.522], ry: 0 },
+    { item: 'hall-wardrobe@door-2', w: 0.535, h: 2.16, pos: [4.103, 1.18, 5.808], ry: Math.PI },
+    { item: 'hall-stand@mirror', w: 0.416, h: 1.104, pos: [5.95, 1.405, 6.097], ry: Math.PI },
+    { item: 'bath-vanity@mirror', w: 0.37, h: 0.8, pos: [9.015, 1.58, 4.522], ry: 0 },
   ].map(({ item, w, h, pos, ry }) => {
     const mirror = new Reflector(new THREE.PlaneGeometry(w, h), { textureWidth: 512, textureHeight: Math.round((512 * h) / w), color: 0xb9bdbb })
     mirror.position.set(...pos)
     mirror.rotation.y = ry
     mirror.visible = false
     mirror.userData.item = item
-    root.add(mirror)
+    mirror.userData.at = new THREE.Vector3(...pos)
+    // A mirror on a sliding door moves along with it.
+    const { holder, meta } = items.get(item)
+    if (meta.move) holder.add(mirror)
+    else root.add(mirror)
+    if (meta.move) mirror.position.sub(new THREE.Vector3(...meta.move.pivot))
     return mirror
   })
+
+  const reflections = createReflections(parts, items)
+  for (const m of [...mirrors, ...reflections.meshes]) alone(m, () => [...mirrors, ...reflections.meshes].filter((o) => o !== m))
 
   const doors = new Map(Object.entries(built.doors).map(([id, config]) => [id, {
     id, ...config, present: true, target: config.open ? 1 : 0, value: config.open ? 1 : 0,
@@ -181,6 +193,51 @@ export async function createWorld(renderer, scene) {
     }
   }
 
+  // Boxes around everything that moves, to find out what would run into what.
+  const pose = (mover, v) => {
+    if (mover.groups) return new THREE.Matrix4().makeRotationY(mover.angle * v).setPosition(mover.pivot[0], 0, mover.pivot[1])
+    const m = new THREE.Matrix4()
+    if (mover.shift) return m.setPosition(mover.home.clone().addScaledVector(new THREE.Vector3(...mover.shift), v))
+    if (Array.isArray(mover.axis)) return m.makeRotationAxis(new THREE.Vector3(...mover.axis), mover.amount * v).setPosition(mover.home)
+    return m[mover.axis === 'z' ? 'makeRotationZ' : 'makeRotationY'](mover.amount * v).setPosition(mover.home)
+  }
+  const reach = (mover, v) => {
+    if (!mover.hull) {
+      mover.hull = new THREE.Box3()
+      const holders = mover.groups ?? [mover.holder]
+      for (const h of holders) for (const { geometry, isReflector } of h.children) if (geometry?.boundingBox && !isReflector) mover.hull.union(geometry.boundingBox)
+      mover.hull.expandByScalar(-0.008)
+    }
+    const matrix = pose(mover, v)
+    const box = new OBB().fromBox3(mover.hull)
+    box.center.applyMatrix4(matrix)
+    box.rotation.setFromMatrix4(matrix)
+    return box
+  }
+  // Fronts of one piece of furniture never disturb each other.
+  const family = (mover) => (mover.id.startsWith('set-') ? 'set' : mover.id.startsWith('fridge') ? 'fridge' : mover.id.split('@')[0])
+  // Closes whatever stands open in the way of a part that is about to open, and lets it go first.
+  function clear(mover) {
+    if (mover.stretch || mover.present === false) return
+    mover.after = [...fronts.values(), ...doors.values()].filter((other) => {
+      if (other === mover || !other.target || other.blind || other.stretch || other.present === false || family(other) === family(mover)) return false
+      if (other.holder && !shows(other.id)) return false
+      const still = reach(other, 1)
+      return Array.from({ length: 13 }, (_, i) => reach(mover, i / 12)).some((box) => box.intersectsOBB(still))
+    })
+    for (const other of mover.after) other.target = 0
+  }
+  const tidy = (door) => {
+    const inner = [...fronts.values()].filter((f) => !f.rail && f.value > 0 && family(f) === family(door))
+    for (const f of inner) f.target = 0
+    return inner
+  }
+  const waits = (mover) => {
+    if (mover.after?.some((o) => !o.target && o.value > (mover.rail ? 0.02 : 0.3))) return true
+    mover.after = null
+    return false
+  }
+
   const world = {
     root, items, doors, fronts,
     get solids() { return set ? [...built.solids, ...set.solids] : built.solids },
@@ -222,7 +279,7 @@ export async function createWorld(renderer, scene) {
           const name = finishAt(part.slot, stage)
           part.mesh.material = material(name)
           changed = mark && stage > 0 && finishAt(part.slot, stage - 1) !== name
-          if (changed && part.item.startsWith('room-')) finishes.set(`${part.slot}`, { label: FINISH_NAMES[name] ?? name, room: part.slot.split('@')[1] })
+          if (changed && part.item.startsWith('room-')) finishes.set(part.slot.split('@', 2).join('@'), { label: FINISH_NAMES[name] ?? name, room: part.slot.split('@')[1] })
         }
         part.halo.visible = part.slot ? changed : items.get(part.item).isNew && part.mat !== 'glass'
         if (!shows(part.item)) continue
@@ -260,7 +317,8 @@ export async function createWorld(renderer, scene) {
     setTopView(on) { top = on; refresh() },
 
     updateMirrors(camera, active) {
-      for (const m of mirrors) m.visible = active && isPresent(m.userData.item, stage) && m.position.distanceTo(camera.position) < 4.2
+      for (const m of mirrors) m.visible = active && isPresent(m.userData.item, stage) && m.userData.at.distanceTo(camera.position) < 4.2
+      reflections.update(camera, active, shows)
     },
 
     // Repaints a part of the new kitchen in the named color, or in the next one.
@@ -277,23 +335,56 @@ export async function createWorld(renderer, scene) {
         ?? set?.parts.find((p) => p.dye && p.item === hits[0].object.userData.item && p.item.startsWith('set-front-'))?.dye.split('-')[0]
     },
 
+    toggleDoor(id) {
+      const door = doors.get(id)
+      if (!door.target) clear(door)
+      door.target = door.target ? 0 : 1
+    },
+
     // Opens or closes a cabinet front; false when the item is not one.
     toggleFront(id) {
-      const front = fronts.get(id)
-      if (front) front.target = front.target ? 0 : 1
-      return Boolean(front)
+      const front = fronts.get(items.get(id)?.meta.opens ?? id)
+      if (!front) return false
+      if (!front.target) clear(front)
+      // Drawers go back in before a sliding door passes in front of them.
+      if (front.rail) front.after = tidy(front)
+      front.target = front.target ? 0 : 1
+      // Doors on one rail give way to each other.
+      if (front.target && front.rail) for (const other of fronts.values()) if (other !== front && other.rail === front.rail) Object.assign(other, { target: 0, after: front.after })
+      return true
+    },
+
+    // Lowers a blind, or rolls it up when it is all the way down. A tap on the pane behind counts too.
+    toggleBlind(id, y) {
+      const { blind, blindFrom = 0 } = items.get(id)?.meta ?? {}
+      if (!blind || y < blindFrom || !shows(blind)) return false
+      for (const front of fronts.values()) if (front.blind === blind) front.target = front.target < 1 ? 1 : 0
+      return true
     },
 
     tick(now) {
       const step = Math.min(0.05, Math.max(0, (now - ticked) / 1000)) * 2
       ticked = now
       for (const front of fronts.values()) {
-        const d = front.target - front.value
-        front.value += Math.sign(d) * Math.min(Math.abs(d), step)
-        const k = front.value * front.value * (3 - 2 * front.value) * front.amount
-        if (front.slide) front.holder.position.x = front.pivot[0] + k
-        else front.holder.rotation[front.axis] = k
+        const d = waits(front) ? 0 : front.target - front.value
+        const v = front.value += Math.sign(d) * Math.min(Math.abs(d), front.blind ? step * 0.4 : step)
+        const k = v * v * (3 - 2 * v)
+        if (front.roll) front.holder.scale.y = Math.max(0.01, v)
+        else if (front.shift) front.shift.forEach((s, i) => front.holder.position.setComponent(i, front.home.getComponent(i) + s * (front.even ? v : k)))
+        else if (Array.isArray(front.axis)) front.holder.quaternion.setFromAxisAngle(new THREE.Vector3(...front.axis), k * front.amount)
+        else front.holder.rotation[front.axis] = k * front.amount
       }
+      for (const door of doors.values()) {
+        const d = waits(door) ? 0 : door.target - door.value
+        const v = door.value += Math.sign(d) * Math.min(Math.abs(d), step * 0.95)
+        const ease = (t) => t * t * (3 - 2 * t)
+        const k = door.latch ? ease(Math.max(0, (v - 0.25) / 0.75)) : ease(v)
+        for (const group of door.groups) {
+          if (door.stretch) group.scale.z = 1 - (1 - 1 / door.stretch) * k
+          else group.rotation.y = door.angle * k
+        }
+      }
+      for (const { latch, holder, axis, turn } of latches) holder.rotation[axis] = turn * Math.min(1, doors.get(latch).value / 0.25)
       const age = (now - highlight) / 1000
       const flash = highlight ? Math.max(0, 1 - age / 1.6) : 0
       const pulse = highlight ? 0.5 + 0.5 * Math.sin(age * 2.6) : 0
@@ -310,15 +401,5 @@ export async function createWorld(renderer, scene) {
   }
 
   await world.setStage(LAST, { mark: false })
-  // One reflection probe in the living room is enough for small glossy surfaces.
-  const target = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType })
-  const probe = new THREE.CubeCamera(0.05, 20, target)
-  probe.position.set(5.2, 1.4, 2.4)
-  scene.add(probe)
-  probe.update(renderer, scene)
-  scene.remove(probe)
-  for (const [name, reflectivity] of Object.entries(GLOSS)) {
-    Object.assign(material(name), { envMap: target.texture, combine: THREE.MixOperation, reflectivity, needsUpdate: true })
-  }
   return world
 }

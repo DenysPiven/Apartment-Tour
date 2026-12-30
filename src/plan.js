@@ -26,7 +26,8 @@ export const OPENINGS = {
   entry: { x0: 6.49, x1: 7.4, z0: 6.31, z1: 6.62, y0: 0, y1: 2.08 },
 }
 
-// Everything that moves when tapped. `solid` names the opening it blocks while closed; `stretch` makes it a curtain that spreads out when closed.
+// Everything that moves when tapped. `solid` names the opening it blocks while closed; `stretch` makes it a curtain that spreads out when closed;
+// `latch` turns the handle before the sash moves.
 export const DOORS = {
   bedroom: { pivot: [3.2, 4.69], angle: 1.6, open: true, solid: 'bedroomHall' },
   toilet: { pivot: [8.4, 3.68], angle: -1.6, solid: 'toiletHall' },
@@ -36,19 +37,18 @@ export const DOORS = {
   livingLeft: { pivot: [4.4, 4.47], angle: -1.6, open: true, solid: 'livingHall' },
   livingRight: { pivot: [5.69, 4.47], angle: 1.6, open: true, solid: 'livingHall' },
   curtain: { pivot: [9.22, 6.19], stretch: 4.2, open: true },
-  balconyWindow1: { pivot: [0.555, 0.37], angle: -1.4 },
-  balconyWindow2: { pivot: [1.645, 0.37], angle: 1.4 },
-  balconyWindow3: { pivot: [1.735, 0.37], angle: -1.4 },
-  balconyWindow4: { pivot: [2.825, 0.37], angle: 1.4 },
-  balconyLiving: { pivot: [3.0, 0.52], angle: 1.45, solid: 'balconyLiving' },
-  balconyBedroom: { pivot: [2.37, 1.62], angle: 1.5, solid: 'balconyBedroom' },
+  balconyWindow1: { pivot: [0.555, 0.37], angle: -1.4, latch: true },
+  balconyWindow2: { pivot: [1.645, 0.37], angle: 1.4, latch: true },
+  balconyWindow3: { pivot: [1.735, 0.37], angle: -1.4, latch: true },
+  balconyWindow4: { pivot: [2.825, 0.37], angle: 1.4, latch: true },
+  livingWindow: { pivot: [5.765, 0.36], angle: 1.35, latch: true },
+  kitchenWindow: { pivot: [9.465, 0.36], angle: 1.35, latch: true },
+  balconyLiving: { pivot: [3.0, 0.52], angle: 1.3, solid: 'balconyLiving' },
+  balconyBedroom: { pivot: [2.37, 1.62], angle: 1.25, solid: 'balconyBedroom' },
 }
 
 // Balcony glazing: positions of the posts.
 export const POSTS = [0.49, 1.08, 1.67, 2.26, 2.85]
-
-// Bottom edge of every roller blind.
-export const BLIND = 1.5
 
 // Area lights: centre, radius, linear colour. A light with an `item` only shines while that item is there.
 export const LIGHTS = [
@@ -73,5 +73,5 @@ export const SEATS = {
   'hall-stand': [[5.36, 6.08, 0, 1.17]],
   'camp-chair': [[1.37, 1.13, 0.16, 1.12]],
   toilet: [[9.47, 4.01, HALF, 1.15]],
-  'dining-chairs': [[8.02, 3.13, 0, 1.22], [8.58, 2.55, HALF, 1.22], [8.58, 2.0, HALF, 1.22], [7.9, 1.48, Math.PI, 1.22]],
+  'dining-chairs': [[7.92, 2.84, 0, 1.22], [8.24, 2.42, HALF, 1.22], [8.24, 1.985, HALF, 1.22], [7.83, 1.455, -HALF, 1.22]],
 }

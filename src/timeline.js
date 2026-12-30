@@ -41,7 +41,7 @@ const PRESENCE = {
   'kitchen-backsplash': '15-', fridge: '10-', 'fridge-inside': '10-', 'fridge-door': '10-', 'fridge-freezer': '10-', 'dining-table': '10-11,16-', 'dining-chairs': '10-11,16-',
   'toilet-mosaic': '2-', 'toilet-small': '9-', 'shower-curtain': '9-', 'bath-towel': '9-', 'bath-mat': '9-', 'bath-sockets': '8-',
   inverter: '16-', vacuum: '16-', 'hall-stand': '0-3,8-', coat: '0-3,10-', 'hall-wardrobe': '0-3,9-', doormat: '10-', shoes: '17-', 'hall-sockets': '8-',
-  sofa: '0,3,9-', armchair: '10-', 'air-conditioner': '14-', 'living-blind': '3-', 'tv-trolley': '10-', 'folded-table': '10-',
+  sofa: '0,3,9-', armchair: '10-', 'air-conditioner': '14-', 'living-blind-1': '3-', 'living-blind-2': '3-', 'living-blind-3': '3-', 'living-blind-4': '3-', 'kitchen-blind-1': '10-', 'kitchen-blind-2': '10-', 'bedroom-blind-1': '6-', 'bedroom-blind-2': '6-', 'tv-trolley': '10-', 'folded-table': '10-',
   'shelf-north': '10-11,16-', 'shelf-south': '10-11,16-', 'tv-stand': '10-11,16-', tv: '11,16-', 'tv-fireplace': '17-', 'xmas-tree': '17-', playstation: '11,16-', 'wall-art': '11-', guitar: '9-11,16-', 'tower-fan': '17-',
   bed: '10-', nightstand: '10-', 'floor-lamp': '11-', 'bedroom-wardrobe': '9-', desk: '0-3,9-', workstation: '10-', 'office-chair': '16-', poster: '11-', 'balcony-rack': '17-', 'camp-chair': '17-', 'camp-chair-folded': '17-', 'balcony-beams': '14-',
 }
@@ -53,9 +53,9 @@ const FINISHES = {
   'wall@bedroom': { 0: 'paperBeige', 4: 'bareGreen', 5: 'putty', 8: 'plaster' },
   'floor@bedroom': { 0: 'parquetOld', 7: 'parquetBlock' },
   'wall@hall': { 0: 'paperGreen', 4: 'bareGreen', 5: 'putty', 8: 'plaster' },
-  'floor@hall': { 0: 'lino', 5: 'screed', 6: 'plank' },
+  'floor@hall': { 0: 'lino', 5: 'screed', 6: 'plank' }, 'floor@hall@turn': { 0: 'lino', 5: 'screed', 6: 'plankTurned' },
   'wall@kitchen': { 0: 'paperFlower', 13: 'bare', 14: 'putty', 16: 'plaster' },
-  'floor@kitchen': { 0: 'linoTile', 12: 'stoneLino', 13: 'screed', 15: 'plank' },
+  'floor@kitchen': { 0: 'linoTile', 12: 'stoneLino', 13: 'screed', 15: 'plankTurned' },
   'wall@balcony': { 0: 'balconyOld', 14: 'brick' },
   'floor@balcony': { 0: 'boardsRed', 13: 'screed', 14: 'plank' },
   'wall@toilet': { 0: 'tile' }, 'floor@toilet': { 0: 'tileFloor' },
@@ -64,7 +64,7 @@ const FINISHES = {
 
 export const FINISH_NAMES = {
   plaster: 'New wallpaper', putty: 'Level white walls', bare: 'Walls stripped', bareGreen: 'Walls stripped', brick: 'White brick',
-  herringbone: 'Restored parquet', parquetBlock: 'Restored parquet', plank: 'Dark wood tiles', screed: 'Concrete screed', stoneLino: 'Flooring removed',
+  herringbone: 'Restored parquet', parquetBlock: 'Restored parquet', plank: 'Dark wood tiles', plankTurned: 'Dark wood tiles', screed: 'Concrete screed', stoneLino: 'Flooring removed',
 }
 
 const ranges = new Map(Object.entries(PRESENCE).map(([id, text]) => [id, text.split(',').map((part) => {
@@ -72,7 +72,11 @@ const ranges = new Map(Object.entries(PRESENCE).map(([id, text]) => [id, text.sp
   return [Number(a), b === undefined ? Number(a) : b === '' ? LAST : Number(b)]
 })]))
 
-export const isPresent = (id, stage) => !ranges.has(id) || ranges.get(id).some(([a, b]) => stage >= a && stage <= b)
+// Moving parts of furniture, `<furniture>@<part>`, share its stages.
+export const isPresent = (id, stage) => {
+  const range = ranges.get(id.split('@')[0])
+  return !range || range.some(([a, b]) => stage >= a && stage <= b)
+}
 
 export function finishAt(slot, stage) {
   let found = null

@@ -272,12 +272,11 @@ function tap(e) {
   // While colors are being chosen a tap repaints; otherwise doors open and only the rest changes color.
   const dye = hit.distance < 4.5 && world.dyeAt(hits)
   if (dye && picker.open) return picker.dye(dye)
-  if (hit.distance < 3.6 && world.toggleFront(id)) return
+  if (hit.distance < 3.6 && (world.toggleBlind(id, hit.point.y) || world.toggleFront(id))) return
   if (dye && hit.distance < 3.6 && !['lower', 'upper'].includes(dye)) return picker.dye(dye)
   if (!doorId && hit.distance < 3.6 && picker.owns(id, hit.point)) return picker.toggle(true)
   if (doorId && hit.distance < 3.5) {
-    const door = world.doors.get(doorId)
-    door.target = door.target ? 0 : 1
+    world.toggleDoor(doorId)
   } else if (e.pointerType === 'touch' && stick.id === null && hit.point.y < 0.06 && hit.distance < 8) {
     walkTo = { x: hit.point.x, z: hit.point.z, best: Infinity, stuck: 0 }
     target.position.set(walkTo.x, 0.015, walkTo.z)
@@ -498,19 +497,6 @@ function frame(now) {
   if (shift !== goal) {
     shift = Math.abs(goal - shift) < 0.5 ? goal : shift + (goal - shift) * Math.min(1, dt * 5)
     camera.setViewOffset(innerWidth, innerHeight, 0, shift, innerWidth, innerHeight)
-  }
-
-  for (const door of world.doors.values()) {
-    if (door.value !== door.target) {
-      const d = door.target - door.value
-      door.value += Math.sign(d) * Math.min(Math.abs(d), dt * 1.9)
-    }
-    const v = door.value
-    const k = v * v * (3 - 2 * v)
-    for (const group of door.groups) {
-      if (door.stretch) group.scale.z = 1 - (1 - 1 / door.stretch) * k
-      else group.rotation.y = door.angle * k
-    }
   }
 
   const room = roomAt(walker.x, walker.z)

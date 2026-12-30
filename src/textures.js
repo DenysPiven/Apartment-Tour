@@ -52,6 +52,99 @@ function board(base, dark, strength, waves = 5) {
   }
 }
 
+// Prints of the bedroom wardrobe. Units are centimetres on a door of 82 x 222, y pointing down.
+function printed(c, s) {
+  c.fillStyle = '#d9ddd6'; c.fillRect(0, 0, s, s)
+  c.setTransform(s / 82, 0, 0, s / 222, 0, 0)
+  c.lineCap = 'round'
+}
+const GREENS = ['#5fae2b', '#86c93c', '#a9da5c', '#3f9440']
+// Line that swells in the middle and tapers to both ends.
+function stem(c, points, width, color) {
+  const [p0, p1, p2, p3] = points
+  const at = (t) => [0, 1].map((k) => (1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t * t * p2[k] + t ** 3 * p3[k])
+  c.strokeStyle = color
+  for (let i = 0; i < 48; i++) {
+    c.lineWidth = width * (0.25 + 0.75 * Math.sin(((i + 0.5) / 48) * Math.PI))
+    c.beginPath(); c.moveTo(...at(i / 48)); c.lineTo(...at((i + 1.2) / 48)); c.stroke()
+  }
+}
+function curl(c, x, y, r, from, turns, width, color) {
+  c.strokeStyle = color
+  const n = Math.ceil(Math.abs(turns) * 40)
+  for (let i = 0; i < n; i++) {
+    const p = (t) => { const a = from + t * turns * 6.283; const q = r * (1 - 0.55 * t); return [x + q * Math.cos(a), y + q * Math.sin(a)] }
+    c.lineWidth = width * (1 - 0.7 * (i / n))
+    c.beginPath(); c.moveTo(...p(i / n)); c.lineTo(...p((i + 1.2) / n)); c.stroke()
+  }
+}
+function foliage(c, x, y, long, angle, color = '#6db52f') {
+  c.save(); c.translate(x, y); c.rotate(angle)
+  const fill = c.createLinearGradient(0, -long * 0.3, long, long * 0.3)
+  fill.addColorStop(0, '#4f9f2c'); fill.addColorStop(0.5, color); fill.addColorStop(1, '#b5e06a')
+  c.fillStyle = fill
+  c.beginPath(); c.moveTo(0, 0)
+  c.bezierCurveTo(long * 0.15, -long * 0.45, long * 0.7, -long * 0.38, long, 0)
+  c.bezierCurveTo(long * 0.65, long * 0.3, long * 0.2, long * 0.35, 0, 0); c.fill()
+  c.strokeStyle = 'rgba(232,240,222,.85)'; c.lineWidth = long * 0.035
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * 0.5, -long * 0.08, long * 0.92, 0); c.stroke()
+  for (const [t, k] of [[0.3, -1], [0.5, -1], [0.4, 1], [0.6, 1]]) { c.beginPath(); c.moveTo(long * t, -long * 0.05); c.lineTo(long * (t + 0.16), k * long * 0.17 - long * 0.03); c.stroke() }
+  c.restore()
+}
+function twig(c, x, y, long, angle, color) {
+  c.save(); c.translate(x, y); c.rotate(angle)
+  c.strokeStyle = color; c.lineWidth = 0.6
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(long, 0); c.stroke()
+  c.fillStyle = color
+  for (let i = 1; i < 8; i++) for (const k of [-1, 1]) { c.beginPath(); c.ellipse((i / 8) * long + 1, k * 1.9, 2.3 * (1.1 - i / 12), 0.9, k * 0.75, 0, 7); c.fill() }
+  c.restore()
+}
+function vine(c, s) {
+  printed(c, s)
+  const [a, d, e, f] = GREENS
+  c.globalAlpha = 0.9
+  stem(c, [[62, 206], [14, 214], [16, 178], [38, 146]], 4.4, a)
+  stem(c, [[70, 196], [22, 206], [26, 172], [42, 140]], 2.6, e)
+  stem(c, [[38, 146], [52, 126], [82, 118], [84, 92]], 2.4, a)
+  stem(c, [[38, 150], [58, 128], [70, 100], [60, 74]], 2.2, d)
+  stem(c, [[62, 100], [60, 62], [24, 48], [10, 78]], 2.6, a)
+  stem(c, [[66, 92], [66, 54], [30, 44], [18, 66]], 1.5, e)
+  stem(c, [[52, 58], [48, 36], [66, 24], [52, 2]], 1.6, d)
+  stem(c, [[40, 142], [56, 134], [70, 128], [84, 132]], 2.2, f)
+  curl(c, 18, 92, 13, 0.4, 0.9, 1.3, d)
+  curl(c, 23, 112, 14, 5.2, -0.95, 1.6, a)
+  curl(c, 72, 38, 13, 2.6, -0.9, 1.7, d)
+  curl(c, 34, 74, 11, 0.2, -0.8, 1.2, e)
+  curl(c, 14, 168, 9, 0.9, 0.95, 1.3, d)
+  curl(c, 44, 186, 10, 3.6, 0.9, 1.1, e)
+  curl(c, 66, 152, 9, 2.2, -0.85, 1.2, d)
+  for (const [x, y, long, angle] of [[36, 152, 26, -2.2], [40, 170, 27, -0.45], [66, 84, 27, -1.95], [78, 88, 20, -1.35], [20, 76, 13, 2.0], [14, 70, 12, -2.1], [53, 46, 16, -1.9], [66, 44, 17, -1.0], [50, 20, 14, -0.9], [54, 22, 11, -2.5]]) foliage(c, x, y, long, angle)
+  twig(c, 50, 128, 26, -1.75, d)
+  twig(c, 20, 176, 22, 2.2, a)
+  twig(c, 58, 22, 20, -1.45, e)
+  c.globalAlpha = 1
+}
+function butterfly(c, x, y, size, turn, alpha) {
+  c.save(); c.translate(x, y); c.rotate(turn); c.scale(size, size); c.globalAlpha = alpha
+  const wing = (points, color, width) => { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(0, 0); for (const p of points) c.bezierCurveTo(...p); c.stroke() }
+  wing([[-0.08, -0.45, 0.22, -0.85, 0.5, -1.1], [0.62, -0.75, 0.6, -0.35, 0, 0]], '#6db52f', 0.05)
+  wing([[0.02, -0.42, 0.26, -0.72, 0.46, -0.94], [0.52, -0.66, 0.48, -0.34, 0.06, -0.06]], '#a9da5c', 0.03)
+  wing([[0.4, -0.35, 0.95, -0.5, 1.0, -0.28], [1.0, -0.12, 0.8, -0.08, 0.78, -0.02], [0.9, 0.14, 0.7, 0.36, 0.5, 0.32], [0.3, 0.3, 0.12, 0.16, 0, 0]], '#5fae2b', 0.045)
+  wing([[0.36, -0.26, 0.8, -0.38, 0.88, -0.26], [0.86, -0.14, 0.66, -0.08, 0.66, 0], [0.7, 0.14, 0.56, 0.26, 0.44, 0.22], [0.28, 0.2, 0.14, 0.1, 0, 0]], '#b5e06a', 0.03)
+  c.strokeStyle = '#86c93c'; c.lineWidth = 0.028
+  for (const [px, py, r] of [[0.36, -0.66, 0.08], [0.24, -0.46, 0.07], [0.38, -0.42, 0.06], [0.16, -0.26, 0.05], [0.7, -0.24, 0.07], [0.5, -0.16, 0.06], [0.48, 0.1, 0.07], [0.3, 0.06, 0.05]]) { c.beginPath(); c.arc(px, py, r, 0.6, 5.6); c.stroke() }
+  c.fillStyle = '#5fae2b'
+  c.beginPath(); c.ellipse(-0.02, 0.06, 0.055, 0.2, -0.5, 0, 7); c.fill()
+  c.beginPath(); c.arc(-0.1, -0.12, 0.055, 0, 7); c.fill()
+  c.restore()
+}
+function butterflies(c, s) {
+  printed(c, s)
+  butterfly(c, 14, 62, 36, 0.12, 0.95)
+  butterfly(c, 74, 122, 20, -0.05, 0.75)
+  butterfly(c, 13, 162, 15, 0.1, 0.7)
+}
+
 function tilePainter(lower) {
   return (c, s, x, y, w, h) => {
     const palette = lower ? ['#237466', '#2b8071', '#1f6a5e', '#318a79'] : ['#dbe6dc', '#e2ebe1', '#d3e1d6']
@@ -132,6 +225,20 @@ function blockParquet(border, colors) {
       for (let r = 0; r < 8; r++) grain(c, -t / 2, -t / 2 + t * (0.08 + r * 0.115), t, t * 0.112, pick(colors), '#5a2c12', 0.3)
       c.restore()
     }
+  }
+}
+
+// Wood-look tiles of 120 x 20 cm.
+function planks(c, s) {
+  const rows = 6
+  const h = s / rows
+  const colors = ['#4a372e', '#42312a', '#503c32', '#3d2d27', '#473530']
+  for (let r = 0; r < rows; r++) {
+    const shift = (r % 3) * (s / 3)
+    const color = pick(colors)
+    for (const x of [shift - s, shift]) grain(c, x, r * h, s, h, color, '#1f1512', 0.4)
+    c.strokeStyle = '#85776b'; c.lineWidth = 2.4
+    c.beginPath(); c.moveTo(0, r * h + 1); c.lineTo(s, r * h + 1); c.moveTo(shift + 1, r * h); c.lineTo(shift + 1, (r + 1) * h); c.stroke()
   }
 }
 
@@ -356,18 +463,9 @@ const PAINTERS = {
   ceiling: { size: 2, px: 64, paint(c, s) { c.fillStyle = '#f2f1ee'; c.fillRect(0, 0, s, s) } },
   herringbone: { size: 0.78, px: 1024, paint: herringbone(['#b87a42', '#c08448', '#ad6f3a', '#c98f52', '#a56632', '#bb7e45', '#8e512a']), rotate: Math.PI / 4 },
   parquetBlock: { size: 1.0, px: 1024, paint: blockParquet('#c38a50', ['#a9602f', '#b87140', '#96502a', '#c08049', '#a5582c', '#8a4725']) },
-  plank: { size: 1.2, px: 1024, paint(c, s) {
-    const rows = 6
-    const h = s / rows
-    const colors = ['#4a372e', '#42312a', '#503c32', '#3d2d27', '#473530']
-    for (let r = 0; r < rows; r++) {
-      const shift = (r % 3) * (s / 3)
-      const color = pick(colors)
-      for (const x of [shift - s, shift]) grain(c, x, r * h, s, h, color, '#1f1512', 0.4)
-      c.strokeStyle = '#85776b'; c.lineWidth = 2.4
-      c.beginPath(); c.moveTo(0, r * h + 1); c.lineTo(s, r * h + 1); c.moveTo(shift + 1, r * h); c.lineTo(shift + 1, (r + 1) * h); c.stroke()
-    }
-  } },
+  // The shifts make the rows start at the corner where the hall turns to the kitchen.
+  plank: { size: 1.2, px: 1024, paint: planks, shift: [0.875, 0.05] },
+  plankTurned: { size: 1.2, px: 1024, paint: planks, shift: [0.05, 0.125], rotate: Math.PI / 2 },
   // One texture spans floor to ceiling: dark tiles, a patterned border, pale tiles.
   tile: { size: 2.5, px: 2048, paint(c, s) {
     const m = s / 2.5
@@ -475,22 +573,9 @@ const PAINTERS = {
     for (let i = 0; i < s; i++) { c.globalAlpha = rnd() * 0.035; c.fillStyle = rnd() > 0.5 ? '#fff' : '#333'; c.fillRect(0, i, s, 1) }
     c.globalAlpha = 1
   } },
-  frosted: { size: 1.5, px: 1024, paint(c, s) {
-    c.fillStyle = '#d5dfd8'; c.fillRect(0, 0, s, s)
-    for (let v = 0; v < 5; v++) {
-      const x0 = (v + 0.5) * (s / 5)
-      c.strokeStyle = 'rgba(110,178,88,.75)'; c.lineWidth = 7
-      c.beginPath()
-      for (let y = 0; y <= s; y += 8) c.lineTo(x0 + 46 * Math.sin((y / s) * 12.566 + v), y)
-      c.stroke()
-      for (let k = 0; k < 14; k++) {
-        const y = (k / 14) * s
-        const side = k % 2 ? 1 : -1
-        c.fillStyle = k % 3 ? 'rgba(120,190,92,.6)' : 'rgba(96,160,84,.5)'
-        c.beginPath(); c.ellipse(x0 + 46 * Math.sin((y / s) * 12.566 + v) + side * 26, y, 26, 11, side * 0.7, 0, 7); c.fill()
-      }
-    }
-  } },
+  frosted: { size: 1.5, px: 256, paint(c, s) { c.fillStyle = '#d9ddd6'; c.fillRect(0, 0, s, s) } },
+  vine: { size: 1, px: 2048, paint: vine },
+  butterflies: { size: 1, px: 2048, paint: butterflies },
 }
 
 const cache = new Map()
@@ -502,7 +587,7 @@ export function texture(name, anisotropy) {
   if (name.startsWith('photo:')) {
     map = loader.load(`${import.meta.env.BASE_URL}photos/${name.split(':')[1]}.jpg`)
   } else if (PAINTERS[name]) {
-    const { size, px, paint, rotate = 0 } = PAINTERS[name]
+    const { size, px, paint, rotate = 0, shift = [0, 0] } = PAINTERS[name]
     seed = 11 + name.length * 131
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = px
@@ -511,6 +596,7 @@ export function texture(name, anisotropy) {
     map.wrapS = map.wrapT = THREE.RepeatWrapping
     map.repeat.set(1 / size, 1 / size)
     map.rotation = rotate
+    map.offset.set(...shift)
   }
   if (map) {
     map.colorSpace = THREE.SRGBColorSpace

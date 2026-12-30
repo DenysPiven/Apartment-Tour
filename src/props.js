@@ -70,16 +70,7 @@ function figure(b, x, z, y, { skin = '#e8b894', hair = '#222', body = '#444', st
 
 // Shelf top with the cap, the big green box and small figures. Origin: shelf centre, +z towards the room.
 export function gamesTop(b) {
-  b.geo('#e6d7ac', new THREE.BoxGeometry(0.46, 0.3, 0.05), { pos: [0, 0.15, 0.04] })
-  b.box('#8fb04a', [-0.215, 0.015, 0.065], [0.215, 0.285, 0.067])
-  const roofs = ['#c9523a', '#4f7fb5', '#d8b646', '#6f8f35', '#b98a52', '#a3c25d']
-  for (let i = 0; i < 40; i++) {
-    const [x, y] = [-0.2 + 0.4 * b.random(), 0.03 + 0.24 * b.random()]
-    if (Math.abs(x) < 0.12 && y < 0.1) continue
-    b.box(roofs[i % 6], [x - 0.011, y - 0.007, 0.067], [x + 0.011, y + 0.007, 0.0685])
-  }
-  b.box('#f1e6c2', [-0.11, 0.2, 0.067], [0.11, 0.25, 0.07])
-  b.box('#2f4f9c', [-0.08, 0.215, 0.07], [0.08, 0.235, 0.0715])
+  artBox(b, 'games', 4, [-0.2, 0, 0.015], [0.18, 0.3, 0.065], '#e6d7ac')
   // Trucker cap resting on top.
   b.at(0, 0.3, 0.03, 0, () => {
     b.geo('#17181b', new THREE.SphereGeometry(0.095, 28, 10, 0, PI * 2, 0, PI / 2), { pos: [0, 0.004, -0.015], scale: [1, 1.15, 1] })
@@ -88,8 +79,8 @@ export function gamesTop(b) {
     b.geo('#1d1e22', new THREE.SphereGeometry(0.085, 24, 8), { pos: [0, 0.006, 0.085], rot: [0.16, 0, 0], scale: [1, 0.07, 0.95] })
     disc(b, '#2f4f9c', 0, 0.06, 0.079, 0.02, 0.006)
   })
-  artBox(b, 'games', 21, [-0.36, 0, 0.03], [-0.215, 0.2, 0.09])
-  artBox(b, 'games', 24, [0.225, 0, 0.0], [0.35, 0.22, 0.06])
+  artBox(b, 'games', 29, [-0.36, 0, 0.03], [-0.215, 0.23, 0.08])
+  artBox(b, 'games', 21, [0.205, 0, 0.0], [0.35, 0.21, 0.06])
   artBox(b, 'games', 23, [0.235, 0, 0.09], [0.35, 0.13, 0.13])
   // Long red detective game.
   b.box('#cf3a22', [-0.235, 0, 0.1], [0.2, 0.125, 0.14])
@@ -130,9 +121,9 @@ export function gamesTop(b) {
 
 // Corner shelf with the red-haired doll and the little tower.
 export function collectionTop(b) {
-  artBox(b, 'games', 3, [-0.33, 0, 0.02], [-0.04, 0.28, 0.06])
-  artBox(b, 'games', 13, [-0.23, 0, 0.07], [0.0, 0.24, 0.11])
-  artBox(b, 'games', 10, [-0.0, 0, 0.05], [0.24, 0.24, 0.09])
+  artBox(b, 'games', 25, [-0.33, 0, 0.02], [-0.13, 0.26, 0.05])
+  artBox(b, 'games', 46, [-0.19, 0, 0.06], [0.04, 0.26, 0.09])
+  artBox(b, 'games', 30, [0.05, 0, 0.03], [0.21, 0.26, 0.07])
   b.at(-0.06, 0, 0.16, 0, () => {
     for (const s of [-1, 1]) b.cyl('#e9b69a', s * 0.013, 0, 0, 0.008, 0.045, { sides: 10 })
     b.geo('#8ba6dc', new THREE.CylinderGeometry(0.016, 0.044, 0.085, 20), { pos: [0, 0.08, 0] })
@@ -147,8 +138,13 @@ export function collectionTop(b) {
   round(b, '#6b4d33', 0.035, 0.02, 0.14, 0.105, 0.085, 0.19, 0.016)
   round(b, '#775739', 0.045, 0.082, 0.143, 0.095, 0.115, 0.187, 0.014)
   for (const s of [-1, 1]) { round(b, '#5c4129', 0.07 + s * 0.02 - 0.012, 0, 0.15, 0.07 + s * 0.02 + 0.012, 0.03, 0.185, 0.008); round(b, '#5c4129', 0.07 + s * 0.045 - 0.011, 0.02, 0.15, 0.07 + s * 0.045 + 0.011, 0.075, 0.18, 0.008); disc(b, '#e9c46a', 0.07 + s * 0.011, 0.1, 0.188, 0.005) }
-  round(b, '#f1efe8', 0.145, 0, 0.11, 0.215, 0.08, 0.17, 0.004)
-  for (const y of [0.025, 0.045, 0.065]) b.box('#c9c5ba', [0.152, y, 0.17], [0.208, y + 0.002, 0.171])
+  // White dog.
+  round(b, '#f4f2ec', 0.14, 0.05, 0.14, 0.215, 0.092, 0.175, 0.016)
+  for (const x of [0.15, 0.205]) for (const z of [0.147, 0.168]) b.bar('#f4f2ec', [x, 0, z], [x, 0.065, z], 0.007, 8)
+  b.bar('#f4f2ec', [0.147, 0.08, 0.157], [0.135, 0.118, 0.157], 0.013, 10)
+  round(b, '#f4f2ec', 0.108, 0.105, 0.144, 0.15, 0.13, 0.17, 0.01)
+  for (const z of [0.148, 0.166]) b.geo('#f4f2ec', new THREE.ConeGeometry(0.006, 0.02, 8), { pos: [0.142, 0.138, z] })
+  b.bar('#f4f2ec', [0.213, 0.085, 0.157], [0.232, 0.112, 0.157], 0.005, 8)
   // Tower: four curved legs that meet at the top.
   b.at(0.275, 0, 0.13, 0, () => {
     const at = (t) => 0.034 * (1 - t) ** 2.2 + 0.0015
@@ -230,7 +226,7 @@ export const gameAspect = (i) => GAME_ASPECT[i] ?? 1
 
 // Boxes lying flat in a pile, side strips towards local +z, the top cover facing up.
 // `size` gives [thickness, share of the shelf width] for a box.
-export function artStack(b, atlas, ids, x0, x1, z0, z1, y0, y1, size = () => [0.06, 1]) {
+export function artStack(b, atlas, ids, x0, x1, z0, z1, y0, y1, size = () => [0.06, 1], end = false) {
   let y = y0
   ids.forEach((i, k) => {
     const [h, share] = size(i)
@@ -240,6 +236,8 @@ export function artStack(b, atlas, ids, x0, x1, z0, z1, y0, y1, size = () => [0.
     const back = z1 - (z1 - z0) * Math.min(1, share + 0.15)
     b.box('#1d1d20', [a, y, back], [c, y + h - 0.002, z1])
     b.quad(`photo:${atlas}`, [a, y, z1 + 0.0008], [c - a, 0, 0], [0, h - 0.002, 0], { unit: true, region: strip(atlas, i, (c - a) / (h - 0.002)) })
+    // The same strip on the right end, for piles seen from two sides.
+    if (end) b.quad(`photo:${atlas}`, [c + 0.0008, y, z1], [0, 0, back - z1], [0, h - 0.002, 0], { unit: true, region: strip(atlas, i, (z1 - back) / (h - 0.002)) })
     const next = ids[k + 1]
     const last = next === undefined || y + h + size(next)[0] > y1 + 1e-6 || size(next)[1] < share
     if (last) b.quad(`photo:${atlas}`, [a, y + h - 0.0012, z1], [c - a, 0, 0], [0, 0, back - z1], { unit: true, region: cover(atlas, i) })

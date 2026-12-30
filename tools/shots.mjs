@@ -24,7 +24,8 @@ const script = `
     if (only.length && !only.includes(id)) continue
     await world.setKitchen(id)
     for (const [part, color] of Object.entries(${process.env.COLORS ?? '{}'})) world.dye(part, color)
-    if (${Boolean(process.env.OPEN)}) for (const f of world.fronts.values()) f.value = f.target = 1
+    const open = ${JSON.stringify(process.env.OPEN ?? '')}
+    if (open) for (const f of [...world.fronts.values(), ...world.doors.values()]) if (open !== '1' ? new RegExp(open).test(f.id) : !f.rail || f.shift[0] + f.shift[2] < 0) f.value = f.target = 1
     world.tick(performance.now() + 60000)
     renderer.setPixelRatio(2)
     renderer.setSize(${w}, ${h}, false)
@@ -34,6 +35,8 @@ const script = `
     camera.position.set(x, y, z)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    for (let i = 0; i < 60; i++) world.updateMirrors(camera, true)
     renderer.render(scene, camera)
     const c = document.createElement('canvas')
     c.width = ${w}; c.height = ${h}

@@ -125,6 +125,55 @@ function doorBins(b) {
   tub(b, '#f0d77c', '#e4e0d2', 8.115, 1.03, 8.18, 1.125, y, 0.05)
 }
 
+// Souvenir magnets on the side of the fridge that looks into the kitchen.
+function magnets(b) {
+  const z = 1.22
+  const flat = (mat, x0, y0, x1, y1, d = 0.006, from = 0) => b.box(mat, [x0, y0, z + from], [x1, y1, z + from + d])
+  const disc = (mat, x, y, r, d, from = 0) => b.geo(mat, new THREE.CylinderGeometry(r, r, d, 28), { pos: [x, y, z + from + d / 2], rot: [Math.PI / 2, 0, 0] })
+  // Round one with a village.
+  disc('#22252a', 7.83, 1.82, 0.045, 0.006)
+  disc('#eceae4', 7.83, 1.82, 0.041, 0.003, 0.006)
+  for (const [x, y, w, h] of [[-0.024, -0.012, 0.02, 0.018], [0.002, -0.014, 0.022, 0.024], [-0.012, 0.012, 0.03, 0.006]]) flat('#4a4e55', 7.83 + x, 1.82 + y, 7.83 + x + w, 1.82 + y + h, 0.002, 0.009)
+  // Leaning tower on a tricolour base.
+  for (const [c, x] of [['#2f7d4f', 7.895], ['#f1efe8', 7.92], ['#c22b30', 7.945]]) flat(c, x, 1.765, x + 0.026, 1.785, 0.008)
+  for (let i = 0; i < 8; i++) {
+    const x = 7.928 + i * 0.0018
+    b.cyl(i % 2 ? '#e4e1d8' : '#f6f4ee', x, 1.785 + i * 0.015, z + 0.012, i === 7 ? 0.012 : 0.018, 0.013, { sides: 16 })
+  }
+  // Golden palace with a spire.
+  for (const [w, y0, y1] of [[0.044, 1.765, 1.79], [0.032, 1.79, 1.815], [0.018, 1.815, 1.86], [0.011, 1.86, 1.885]]) flat('#c9982c', 8.02 - w, y0, 8.02 + w, y1, 0.012)
+  for (const x of [7.985, 8.0, 8.04, 8.055]) flat('#8a6418', x - 0.003, 1.77, x + 0.003, 1.81, 0.002, 0.012)
+  b.bar('#c9982c', [8.02, 1.885, z + 0.006], [8.02, 1.925, z + 0.006], 0.003, 6)
+  // Gondola.
+  const hull = [[8.085, 1.815], [8.093, 1.79], [8.12, 1.782], [8.15, 1.785], [8.168, 1.8], [8.176, 1.83]]
+  for (let i = 1; i < hull.length; i++) b.bar('#d9b02c', [...hull[i - 1], z + 0.008], [...hull[i], z + 0.008], 0.006, 8)
+  flat('#8a2a22', 8.115, 1.788, 8.14, 1.802, 0.01)
+  b.bar('#d9b02c', [8.155, 1.79, z + 0.008], [8.155, 1.835, z + 0.008], 0.003, 6)
+  // Landscape, dark castle, town, castle with a red ribbon and a framed view.
+  flat('#4f7f35', 7.745, 1.645, 7.825, 1.725)
+  flat('#8fb04a', 7.75, 1.665, 7.82, 1.685, 0.002, 0.006)
+  flat('#a9cfe0', 7.75, 1.7, 7.82, 1.72, 0.002, 0.006)
+  flat('#2f3a22', 7.76, 1.685, 7.785, 1.702, 0.004, 0.006)
+  for (const [x, h] of [[7.835, 0.055], [7.853, 0.075], [7.873, 0.06], [7.893, 0.08], [7.915, 0.05]]) {
+    flat('#4a4636', x, 1.635, x + 0.018, 1.635 + h, 0.012)
+    b.geo('#35322a', new THREE.ConeGeometry(0.011, 0.02, 4), { pos: [x + 0.009, 1.645 + h, z + 0.006] })
+  }
+  for (const [i, c] of ['#b9bcc4', '#d9a05a', '#b9bcc4', '#8fa9c9', '#c9b48a'].entries()) flat(c, 7.75 + i * 0.017, 1.59, 7.765 + i * 0.017, 1.625 + (i % 2) * 0.012, 0.009)
+  flat('#8d90a6', 7.745, 1.565, 7.835, 1.59, 0.012)
+  for (const [i, [c, h]] of [['#c8352c', 0.05], ['#5ab0dc', 0.035], ['#f1efe8', 0.045], ['#5ab0dc', 0.035], ['#e0b13a', 0.05]].entries()) flat(c, 7.848 + i * 0.019, 1.565, 7.865 + i * 0.019, 1.565 + h, 0.01)
+  for (let i = 0; i < 6; i++) flat('#c8241f', 7.843 + i * 0.0175, 1.54 + Math.abs(i - 2.5) * 0.004, 7.861 + i * 0.0175, 1.563 + Math.abs(i - 2.5) * 0.004, 0.013)
+  flat('#4a2a1c', 7.775, 1.465, 7.84, 1.553, 0.006)
+  flat('#5a8fc0', 7.782, 1.505, 7.833, 1.546, 0.002, 0.006)
+  flat('#d9a32c', 7.782, 1.472, 7.833, 1.505, 0.002, 0.006)
+  // By the edge: a statue, a white holder and a tape measure.
+  b.bar('#efe9dc', [7.625, 1.69, z + 0.008], [7.628, 1.745, z + 0.008], 0.009, 10)
+  b.geo('#efe9dc', new THREE.SphereGeometry(0.009, 10, 8), { pos: [7.628, 1.762, z + 0.008] })
+  flat('#e4dccb', 7.612, 1.68, 7.642, 1.692, 0.014)
+  flat('#f4f4f1', 7.61, 1.45, 7.642, 1.655, 0.016)
+  flat('#1b1c1f', 7.605, 1.375, 7.65, 1.425, 0.02)
+  flat('#d9d83a', 7.613, 1.382, 7.638, 1.405, 0.002, 0.02)
+}
+
 // A front of the fridge, hinged at the window side. It is lit inside as if it stood open.
 const door = (b, id, room, y0, y1, fill) => b.item(id, { room, move: { pivot: [8.24, 0, 0.625], axis: 'y', amount: 1.55, opened: 8.2005 } }, () => {
   b.box('steel', [8.2, y0, 0.625], [8.24, y1, 1.215], { step: 0.12 })
@@ -137,8 +186,7 @@ export function buildFridge(b, room) {
     b.box('steel', [7.58, 0.03, 0.62], [8.2, 2.0, 0.66], { step: 0.12 })
     b.box('steel', [7.58, 0.03, 1.18], [8.2, 2.0, 1.22], { step: 0.12 })
     b.box('steel', [7.58, 0.03, 0.66], [7.62, 2.0, 1.18], { step: 0.12 })
-    const magnets = [['#e6c235', 7.95, 1.76], ['#f0efe9', 7.86, 1.74], ['#d0562e', 7.99, 1.6], ['#5e9c48', 7.88, 1.58], ['#c23b3b', 7.94, 1.51], ['#e8e4d8', 7.68, 1.5], ['#e8e4d8', 7.67, 1.38], ['#97c23c', 7.67, 1.22]]
-    for (const [c, x, y] of magnets) b.box(c, [x, y, 1.22], [x + 0.07, y + 0.05, 1.226])
+    magnets(b)
     b.solid(7.55, 0.5, 8.24, 1.22)
   })
   // The rest draws its own random numbers, so the flat built after it does not change.

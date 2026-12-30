@@ -66,6 +66,11 @@ const UP = { grain: 'up' }
 // Bow handle; doors that open sideways carry it at the free edge.
 function handle(b, S, x, y0, y1, z0, z1, place) {
   if (place === null) return
+  if (place === 'pair') {
+    const m = (z0 + z1) / 2
+    handle(b, S, x, y0, y1, z0, m, 'top')
+    return handle(b, S, x, y0, y1, m, z1, 'top')
+  }
   const flat = place === 'top' || place === 'bottom'
   const z = flat ? (z0 + z1) / 2 : place.includes('left') ? z0 + 0.035 : z1 - 0.035
   const y = place === 'top' ? y1 - 0.055 : place === 'bottom' ? y0 + 0.05 : place.includes('low') ? y0 + 0.12 : y1 - 0.13
@@ -180,7 +185,7 @@ function microwaveFace(b, x, y0, y1, z0, z1) {
   const split = z1 - 0.12
   box(b, 'night', x - 0.005, y0 + 0.035, z0 + 0.03, x, y1 - 0.035, split - 0.015)
   box(b, '#26282b', x - 0.004, y0 + 0.035, split, x, y1 - 0.035, z1 - 0.025)
-  box(b, '#8fd0c4', x - 0.005, y1 - 0.08, split + 0.015, x - 0.004, y1 - 0.055, z1 - 0.04)
+  box(b, '#0c0c0d', x - 0.005, y1 - 0.08, split + 0.015, x - 0.004, y1 - 0.055, z1 - 0.04)
   for (let i = 0; i < 2; i++) b.cyl('#c9ccce', x - 0.008, y0 + 0.08 + i * 0.075, (split + z1 - 0.025) / 2, 0.02, 0.012, { rot: [0, 0, PI / 2], sides: 18 })
 }
 
@@ -245,21 +250,18 @@ function tap(b, x, z, metal, h = 0.27) {
   b.bar(metal, [x, TOP + 0.07, z], [x, TOP + 0.09, z + 0.07], 0.006, 8)
 }
 
-// One tap for both waters: the mixer lever on the right, the filtered water on the left with a blue mark
-// and a spout of its own along the big one. The filter itself sits under the sink.
+// One spout with two levers: tap water on the right, filtered water on the left. The filter itself sits under the sink.
 function filterTap(b, x, z, metal, h = 0.27) {
+  const [r, pipe] = [0.08, 0.012]
   b.cyl(metal, x, TOP, z, 0.027, 0.012, { sides: 18 })
   b.cyl(metal, x, TOP + 0.012, z, 0.021, 0.1, { sides: 18 })
-  for (const [dz, r, top, reach, pipe] of [[0.006, 0.08, h, 0.16, 0.011], [-0.014, 0.06, h - 0.035, 0.12, 0.006]]) {
-    b.bar(metal, [x, TOP + 0.1, z + dz], [x, TOP + top, z + dz], pipe, 12)
-    b.geo(metal, new THREE.TorusGeometry(r, pipe * 0.95, 10, 20, PI), { pos: [x - r, TOP + top, z + dz] })
-    b.bar(metal, [x - reach, TOP + top, z + dz], [x - reach, TOP + top - 0.05, z + dz], pipe, 12)
-  }
+  b.bar(metal, [x, TOP + 0.1, z], [x, TOP + h, z], pipe, 12)
+  b.geo(metal, new THREE.TorusGeometry(r, pipe * 0.95, 10, 20, PI), { pos: [x - r, TOP + h, z] })
+  b.bar(metal, [x - 2 * r, TOP + h, z], [x - 2 * r, TOP + h - 0.05, z], pipe, 12)
   for (const s of [1, -1]) {
     b.bar(metal, [x, TOP + 0.065, z], [x, TOP + 0.065, z + s * 0.05], 0.013, 14)
     b.bar(metal, [x, TOP + 0.065, z + s * 0.042], [x - 0.012, TOP + 0.125, z + s * 0.075], 0.005, 8)
   }
-  b.bar('#3f8fd0', [x, TOP + 0.065, z - 0.05], [x, TOP + 0.065, z - 0.054], 0.0135, 14)
 }
 
 function basin(b, color, [x0, x1, z0, z1], depth = 0.17) {
@@ -305,9 +307,9 @@ const PULL = 0.4
 function moving(b, hinge, x, y0, y1, z0, z1, wave, fn) {
   const pivot = new THREE.Vector3(x + 0.02, hinge === 'up' ? y1 : hinge === 'down' ? y0 : 0, hinge === 'z1' ? z1 : z0).applyMatrix4(b.matrix)
   // Next to the window wall a door stops just short of it.
-  const turn = { z0: ['y', z0 < 0.55 ? -1.48 : -1.55], z1: ['y', 1.55], up: ['z', -1.35], down: ['z', 1.5], slide: ['x', -PULL] }[hinge]
+  const turn = { z0: ['y', z0 < 0.55 ? -1.48 : -1.55], z1: ['y', 1.55], up: ['z', -1.35], down: ['z', 1.5], slide: [] }[hinge]
   b.fronts = (b.fronts ?? 0) + 1
-  b.item(`set-front-${b.fronts}`, { room: 'kitchen', wave, move: { pivot: pivot.toArray(), axis: turn[0], amount: turn[1], slide: hinge === 'slide' } }, fn)
+  b.item(`set-front-${b.fronts}`, { room: 'kitchen', wave, move: { pivot: pivot.toArray(), axis: turn[0], amount: turn[1], shift: hinge === 'slide' ? [-PULL, 0, 0] : undefined } }, fn)
 }
 const door = (b, S, mat, x, y0, y1, z0, z1, place, hinge, wave, options) => moving(b, hinge, x, y0, y1, z0, z1, wave, () => front(b, S, mat, x, y0, y1, z0, z1, place, options))
 
@@ -324,9 +326,9 @@ function hollow(b, mat, x, back, y0, y1, z0, z1, { lid = true, inner = INSIDE, s
   for (const [a, c, d, e] of [[y0, y1, z0, z0 + t], [y0, y1, z1 - t, z1], [y0, y0 + t, z0 + t, z1 - t], [y1 - t, y1, z0 + t, z1 - t]]) box(b, inner === INSIDE ? `${mat}-edge` : '#141414', x + 0.0205, a, d, f, c, e, { skip: 'e' })
 }
 
-function drawer(b, S, mat, y0, y1, z0, z1, load) {
+function drawer(b, S, mat, y0, y1, z0, z1, load, place = 'top') {
   moving(b, 'slide', FRONT, y0, y1, z0, z1, 0, () => {
-    front(b, S, mat, FRONT, y0, y1, z0, z1, 'top')
+    front(b, S, mat, FRONT, y0, y1, z0, z1, place)
     const [a, c, d, e] = [FRONT + 0.021, FRONT + 0.47, z0 + 0.024, z1 - 0.024]
     const h = Math.min(0.15, y1 - y0 - 0.05)
     const y = y0 + 0.02
@@ -342,24 +344,29 @@ function drawer(b, S, mat, y0, y1, z0, z1, load) {
         box(b, '#a98256', a + 0.03, y + 0.01, z - 0.003, c - 0.03, y + 0.05, z + 0.003)
         if (i < n) for (const k of [0.022, 0.04, 0.058]) b.bar('#c3c6c8', [a + 0.06, y + 0.02, z + k], [c - 0.18 - 0.03 * (i % 3), y + 0.02, z + k], 0.004, 6)
       }
-    } else if (load === 'plates') {
-      plates(b, a + 0.14, y + 0.012, m - 0.1, 6)
-      bowls(b, a + 0.14, y + 0.012, m + 0.1, '#7f9aa6')
-      plates(b, a + 0.33, y + 0.012, m, 4, '#d9c9b2')
     } else {
-      b.cyl('#a5a9ab', a + 0.15, y + 0.01, m - 0.08, 0.09, 0.1, { sides: 26 })
-      b.cyl('#c3c6c8', a + 0.15, y + 0.11, m - 0.08, 0.092, 0.01, { top: 0.03, sides: 26 })
-      b.cyl('#2b2c2f', a + 0.31, y + 0.01, m + 0.06, 0.1, 0.045, { top: 0.12, sides: 28 })
+      // Baking trays.
+      box(b, '#2b2c2f', a + 0.03, y + 0.012, d + 0.03, c - 0.03, y + 0.03, e - 0.03)
+      box(b, '#8d9194', a + 0.05, y + 0.031, d + 0.05, c - 0.06, y + 0.042, e - 0.07)
     }
   })
 }
 
-function drawers(b, S, mat, y1, z0, z1, rows) {
-  hollow(b, mat, FRONT, WALL - 0.008, 0.1, 0.812, z0, z1, { lid: false })
-  rows.forEach(([a, c, load]) => drawer(b, S, mat, a, c ?? y1, z0, z1, load))
+// As in the old kitchen: a wide cutlery drawer with two handles over a pair of doors.
+function wideUnit(b, S, mat, y1, z0, z1) {
+  const [m, split, shelf] = [(z0 + z1) / 2, 0.62, 0.36]
+  hollow(b, mat, FRONT, WALL - 0.008, 0.1, 0.812, z0, z1, { lid: false, shelves: [shelf] })
+  drawer(b, S, mat, split, y1, z0, z1, 'cutlery', 'pair')
+  door(b, S, mat, FRONT, 0.1, split, z0, m, 'right', 'z0', 0)
+  door(b, S, mat, FRONT, 0.1, split, m, z1, 'left', 'z1', 0)
+  b.cyl('#a5a9ab', 9.6, 0.116, m - 0.22, 0.1, 0.13, { sides: 26 })
+  b.cyl('#c3c6c8', 9.6, 0.246, m - 0.22, 0.102, 0.012, { top: 0.03, sides: 26 })
+  b.cyl('#a5a9ab', 9.62, 0.116, m + 0.02, 0.08, 0.1, { sides: 26 })
+  b.cyl('#2b2c2f', 9.6, 0.116, m + 0.25, 0.1, 0.05, { top: 0.12, sides: 28 })
+  plates(b, 9.58, shelf + 0.014, m - 0.24, 7)
+  plates(b, 9.6, shelf + 0.014, m, 4, '#d9c9b2')
+  bowls(b, 9.58, shelf + 0.014, m + 0.24, '#7f9aa6')
 }
-
-const ROWS = [[0.1, 0.36, 'pots'], [0.36, 0.62, 'plates'], [0.62, undefined, 'cutlery']]
 
 function dishwasher(b, S, mat, y1, z0, z1) {
   const back = WALL - 0.02
@@ -408,7 +415,7 @@ function ovenUnit(b, x, y0, y1, z0, z1) {
     b.cyl(BLACK, x - 0.016, y - 0.012, z, 0.02, 0.024, { rot: [0, 0, PI / 2], sides: 20 })
     box(b, '#c9ccce', x - 0.0285, y + 0.002, z - 0.001, x - 0.028, y + 0.017, z + 0.001)
   }
-  box(b, '#8fd0c4', x - 0.006, y - 0.012, mid - 0.04, x - 0.004, y + 0.012, mid + 0.04)
+  box(b, '#34373b', x - 0.006, y - 0.012, mid - 0.04, x - 0.004, y + 0.012, mid + 0.04)
   const h = y0 + (top - y0) * 0.45
   for (let i = 0; i < 12; i++) b.bar('#a9adb0', [x + 0.05, h, z0 + 0.04 + i * ((z1 - z0 - 0.08) / 11)], [WALL - 0.06, h, z0 + 0.04 + i * ((z1 - z0 - 0.08) / 11)], 0.003, 5)
   for (const a of [x + 0.05, WALL - 0.06]) b.bar('#a9adb0', [a, h, z0 + 0.03], [a, h, z1 - 0.03], 0.004, 5)
@@ -498,13 +505,14 @@ function newKitchen(b) {
       b.cyl('#c9b48a', x, 0.474, z, 0.036, 0.13, { sides: 14 })
     }
     door(b, S, LOWER, FRONT, 0.1, y1, Z[0], Z[1], 'right', 'z0', 0)
-    front(b, S, LOWER, FRONT, 0.1, 0.2, Z[1], Z[2], null)
+    hollow(b, LOWER, FRONT, WALL - 0.008, 0.1, 0.2, Z[1], Z[2], { lid: false })
+    drawer(b, S, LOWER, 0.1, 0.2, Z[1], Z[2], 'trays')
     ovenUnit(b, FRONT, 0.2, 0.806, Z[1], Z[2])
     dishwasher(b, S, LOWER, y1, Z[2], Z[3])
     underSink(b, LOWER, Z[3], Z[4], hole)
     door(b, S, LOWER, FRONT, 0.1, y1, Z[3], mid, 'right', 'z0', 0)
     door(b, S, LOWER, FRONT, 0.1, y1, mid, Z[4], 'left', 'z1', 0)
-    drawers(b, S, LOWER, y1, Z[4], end, ROWS)
+    wideUnit(b, S, LOWER, y1, Z[4], end)
     for (const [z0, z1] of [[0.496, Z[0]], [end, 3.514]]) box(b, LOWER, FRONT, 0, z0, FRONT + 0.02, 0.812, z1, UP)
     b.solid(9.35, 0.5, 9.95, 3.51)
   })
@@ -578,10 +586,9 @@ export function oldKitchenParts(b) {
     front(b, S, W, FRONT, 0.08, 0.81, m, z1, 'left')
   }
   const m = (2.69 + 3.51) / 2
-  for (const [z0, z1, place] of [[2.69, m, 'right'], [m, 3.51, 'left']]) {
-    front(b, S, W, FRONT, 0.66, 0.81, z0, z1, 'top')
-    front(b, S, W, FRONT, 0.08, 0.66, z0, z1, place)
-  }
+  front(b, S, W, FRONT, 0.66, 0.81, 2.69, 3.51, 'pair')
+  front(b, S, W, FRONT, 0.08, 0.66, 2.69, m, 'right')
+  front(b, S, W, FRONT, 0.08, 0.66, m, 3.51, 'left')
   cooker(b, 0.985, 1.485)
   // Worktop, with the steel sink and its draining board let in.
   const hole = [9.48, 9.8, 2.13, 2.47]
@@ -641,7 +648,7 @@ export function buildKitchen(id) {
       for (let i = 0; i < part.position.length; i += 3) if (Math.abs(part.normal[i]) < 0.3 && Math.abs(part.position[i] - move.pivot[0] + 0.01) < 0.0105) part.sample[i] = move.pivot[0] - 0.07
     }
     // A drawer is lit as if pulled out, except for its face.
-    if (move?.slide) for (let i = 0; i < part.position.length; i += 3) if (part.position[i] > FRONT + 0.0205) part.sample[i] += move.amount
+    if (move?.shift) for (let i = 0; i < part.position.length; i += 3) if (part.position[i] > FRONT + 0.0205) part.sample[i] += move.shift[0]
   }
   return { parts, items: b.items, solids: b.solids, pins }
 }
