@@ -478,22 +478,6 @@ const PAINTERS = {
     for (let r = 0; r < 5; r++) for (let i = 0; i < 5; i++) { c.fillStyle = pick(['#dcc6a6', '#d6bf9d', '#e0ccae', '#d9c2a0']); c.fillRect(i * t + 1.5, r * t + 1.5, t - 3, t - 3) }
     speckle(c, s, 1200, ['#ffffff', '#c4aa86'], 5, 0.12)
   } },
-  paperBlue: { size: 0.7, px: 1024, paint(c, s) {
-    c.fillStyle = '#dcd8c0'; c.fillRect(0, 0, s, s)
-    speckle(c, s, 3000, ['#ffffff', '#bdb795'], 4, 0.18)
-    for (const [x, y] of [[0.2, 0.15], [0.7, 0.4], [0.3, 0.65], [0.8, 0.9]]) {
-      const [cx, cy, r] = [x * s, y * s, s * 0.035]
-      c.strokeStyle = '#6d7f5c'; c.lineWidth = 4
-      for (const [dx, dy] of [[0, 0], [r * 2.2, r * 1.6], [-r * 2.2, r * 2]]) {
-        c.beginPath(); c.moveTo(cx + dx, cy + dy); c.quadraticCurveTo(cx + dx * 0.6, cy + r * 3.4, cx, cy + r * 5.4); c.stroke()
-        c.save(); c.translate(cx + dx, cy + dy); c.strokeStyle = '#7fa2b8'; c.lineWidth = 7
-        for (let k = 0; k < 12; k++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, r); c.stroke() }
-        c.fillStyle = '#4d6f86'; c.beginPath(); c.arc(0, 0, r * 0.25, 0, 7); c.fill(); c.restore()
-      }
-      c.fillStyle = '#7d8f68'
-      for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(cx + (k % 2 ? 1 : -1) * r * 0.9, cy + r * (2.6 + k * 0.45), r * 0.8, r * 0.24, k % 2 ? -0.6 : 0.6, 0, 7); c.fill() }
-    }
-  } },
   oak: { size: 1.2, px: 512, paint: board('#c99650', '#8f5f28', 0.3) },
   alder: { size: 1.2, px: 512, paint: board('#cf9445', '#a8702a', 0.22, 14) },
   maple: { size: 1.2, px: 512, paint: board('#e6cb9c', '#c8a56d', 0.25) },

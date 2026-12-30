@@ -18,7 +18,7 @@ export function createPicker({ world, camera, onOpen, onClose }) {
   let open = false
   let labels = []
 
-  list.innerHTML = KITCHENS.map(({ id, name }) => `<button type="button" data-id="${id}" aria-pressed="false"><img src="${import.meta.env.BASE_URL}kitchens/${id}.jpg" alt="" width="264" height="198" loading="lazy" decoding="async" /><span>${name}</span></button>`).join('')
+  list.innerHTML = KITCHENS.map(({ id, name }) => `<button type="button" data-id="${id}" aria-pressed="false"><img src="${import.meta.env.BASE_URL}kitchens/${id}.jpg?v=${__BAKED__}" alt="" width="264" height="198" loading="lazy" decoding="async" /><span>${name}</span></button>`).join('')
 
   function describe(id, note) {
     const kitchen = KITCHENS.find((k) => k.id === id)

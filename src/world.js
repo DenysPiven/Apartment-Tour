@@ -139,7 +139,7 @@ export async function createWorld(renderer, scene) {
   const lights = new Map()
   const loadLight = (stage) => {
     if (!lights.has(stage)) {
-      lights.set(stage, fetch(`${import.meta.env.BASE_URL}light/${stage}.gz`).then(async (r) => {
+      lights.set(stage, fetch(`${import.meta.env.BASE_URL}light/${stage}.gz?v=${__BAKED__}`).then(async (r) => {
         if (!r.ok) throw new Error(`No light for ${stage}`)
         const bytes = new Uint8Array(await r.arrayBuffer())
         // Some servers already unpack .gz files on the way.

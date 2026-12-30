@@ -71,7 +71,6 @@ export const KITCHENS = [
     base: 'mint', handle: 'long', metal: STEEL, top: 'travertine', splash: 'travertine', hob: 'black', frosted: true,
   },
   { id: 'old', name: 'The old kitchen', note: 'As it was until 2026, for comparison.', hides: ['kitchen-backsplash'], build: oldKitchen },
-  { id: 'early', name: 'The one before it', note: 'White cabinets with metal trims and an enamel sink.', hides: ['kitchen-backsplash'], build: earlyKitchen },
 ]
 
 const kitchenOf = (id) => KITCHENS.find((k) => k.id === id)
@@ -776,49 +775,6 @@ export function oldKitchenParts(b) {
 
 function oldKitchen(b) {
   b.item('set-old', { room: 'kitchen' }, () => oldKitchenParts(b))
-  return []
-}
-
-// The kitchen before that: white fronts with grey metal trims, an enamel sink and fruit stickers.
-function earlyKitchen(b) {
-  const S = {}
-  const [W, TRIM] = ['#f0efeb', '#9a9c9e']
-  b.item('set-early', { room: 'kitchen' }, () => {
-    b.quad('paperBlue', [9.941, 0.03, 0.5], [0, 0, 3.01], [0, 2.42, 0], { step: 0.1 })
-    cooker(b, 0.98, 1.5, 'white')
-    b.quad('paperBlue', [9.5, 0.03, 0.501], [0.44, 0, 0], [0, 2.42, 0], { step: 0.1 })
-    // Enamel sink on its own white cabinet.
-    const hole = [9.42, 9.8, 1.58, 2.06]
-    box(b, W, FRONT + 0.022, 0.06, 1.52, 9.93, 0.66, 2.12)
-    for (const [z0, z1] of [[1.52, 1.82], [1.82, 2.12]]) front(b, S, W, FRONT, 0.06, 0.66, z0, z1, null)
-    for (const [x0, x1, z0, z1] of [[9.345, hole[0], 1.52, 2.12], [hole[1], WALL, 1.52, 2.12], [hole[0], hole[1], 1.52, hole[2]], [hole[0], hole[1], hole[3], 2.12]]) box(b, '#f7f6f2', x0, 0.67, z0, x1, TOP, z1)
-    basin(b, '#f7f6f2', hole, 0.16)
-    tap(b, 9.86, 1.82, STEEL, 0.12)
-    // Counter with metal edges.
-    box(b, W, FRONT + 0.022, 0.06, 2.12, 9.93, 0.812, 3.49)
-    for (const [z0, z1] of [[2.12, 2.6], [2.6, 3.05], [3.05, 3.49]]) {
-      for (const [y0, y1] of z0 < 2.5 ? [[0.06, 0.3], [0.3, 0.55], [0.55, 0.8]] : [[0.06, 0.8]]) {
-        front(b, S, W, FRONT, y0, y1 - 0.035, z0, z1, null)
-        box(b, TRIM, FRONT - 0.012, y1 - 0.035, z0 + 0.002, FRONT + 0.02, y1 - 0.003, z1 - 0.002)
-      }
-    }
-    box(b, '#c4c4c0', 9.345, TOP - 0.035, 2.12, WALL, TOP, 3.49)
-    for (const [z0, z1] of [[1.75, 2.35], [2.35, 2.92], [2.92, 3.49]]) {
-      closed(b, S, W, z0, z1, 1.5, 2.2, null)
-      box(b, TRIM, UPPER - 0.014, 1.46, z0, WALL, 1.5, z1)
-      for (const [dz, c, d] of [[0.13, '#4467a8', '#2f8a4a'], [0.3, '#2f8a4a', '#c8452f'], [0.46, '#c8352c', '#2f8a4a']]) {
-        b.cyl(c, UPPER - 0.001, 1.62, z0 + dz, 0.022, 0.003, { rot: [0, 0, PI / 2], sides: 16 })
-        b.cyl(d, UPPER - 0.001, 1.65, z0 + dz + 0.012, 0.012, 0.003, { rot: [0, 0, PI / 2], sides: 12 })
-      }
-    }
-    // Pots on the cooker, lids leaning on the wall, bottles by the window.
-    b.cyl('#9da0a1', 9.76, 0.895, 1.36, 0.1, 0.11, { top: 0.12, sides: 28 })
-    b.cyl('#b5b8b9', 9.76, 1.005, 1.36, 0.122, 0.012, { top: 0.03, sides: 28 })
-    b.cyl('#9da0a1', 9.55, 0.895, 1.12, 0.055, 0.09, { sides: 20 })
-    b.cyl('#8a2f22', 9.89, 0.98, 1.62, 0.15, 0.012, { rot: [0, 0, PI / 2 - 0.12], sides: 36 })
-    b.cyl('#5bbf2f', 9.86, TOP, 2.18, 0.035, 0.17, { top: 0.03, sides: 16 })
-    b.solid(9.33, 0.96, 9.95, 3.51)
-  })
   return []
 }
 
