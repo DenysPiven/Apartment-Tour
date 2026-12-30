@@ -14,7 +14,7 @@ export const ROOMS = {
 export const OPENINGS = {
   livingHall: { x0: 4.39, x1: 5.7, z0: 4.35, z1: 4.46, y0: 0, y1: 2.08 },
   kitchenHall: { x0: 7.55, x1: 8.4, z0: 3.51, z1: 3.61, y0: 0, y1: 2.12 },
-  bedroomHall: { x0: 3.09, x1: 3.2, z0: 4.68, z1: 5.5, y0: 0, y1: 2.04 },
+  bedroomHall: { x0: 3.09, x1: 3.2, z0: 4.86, z1: 5.68, y0: 0, y1: 2.04 },
   toiletHall: { x0: 8.4, x1: 8.5, z0: 3.67, z1: 4.33, y0: 0, y1: 2.04 },
   bathHall: { x0: 8.4, x1: 8.5, z0: 4.86, z1: 5.54, y0: 0, y1: 2.04 },
   balconyLiving: { x0: 2.9, x1: 3.2, z0: 0.5, z1: 1.25, y0: 0, y1: 2.12 },
@@ -29,7 +29,7 @@ export const OPENINGS = {
 // Everything that moves when tapped. `solid` names the opening it blocks while closed; `stretch` makes it a curtain that spreads out when closed;
 // `latch` turns the handle before the sash moves.
 export const DOORS = {
-  bedroom: { pivot: [3.2, 4.69], angle: 1.6, open: true, solid: 'bedroomHall' },
+  bedroom: { pivot: [3.2, 4.87], angle: 1.6, open: true, solid: 'bedroomHall' },
   toilet: { pivot: [8.4, 3.68], angle: -1.6, solid: 'toiletHall' },
   bath: { pivot: [8.4, 5.53], angle: 1.6, solid: 'bathHall' },
   kitchen: { pivot: [7.57, 3.63], angle: -1.6, open: true, solid: 'kitchenHall' },

@@ -48,13 +48,14 @@ export function drawer(b, id, room, mat, [x0, x1], [y0, y1], depth, { handle, lo
 }
 
 // Roller blind facing local +z: the cassette stays, the fabric unrolls and carries a weight bar along.
-// `start` is how far down it hangs at first; `door` makes it turn with a door leaf.
-export function blind(b, id, room, x0, x1, top, bottom, z, { start = 0, ...extra } = {}) {
+// `cord` is the side its cord hangs on. `start` is how far down it hangs at first; `door` makes it turn with a door leaf.
+export function blind(b, id, room, x0, x1, top, bottom, z, { start = 0, cord = 'right', ...extra } = {}) {
   const meta = { room, quiet: true, blind: id, ...extra }
   const [edge, xm] = [top - 0.04, (x0 + x1) / 2]
   b.item(id, meta, () => {
     b.box('#f1f1ee', [x0, edge, z], [x1, top, z + 0.034], { grain: false })
-    b.bar('#d9dad6', [x1 - 0.012, edge, z + 0.026], [x1 - 0.012, edge - 0.45, z + 0.026], 0.0018, 5)
+    const x = cord === 'left' ? x0 + 0.012 : x1 - 0.012
+    b.bar('#d9dad6', [x, edge, z + 0.026], [x, edge - 0.45, z + 0.026], 0.0018, 5)
   })
   b.item(`${id}@fabric`, { ...meta, move: { pivot: place(b, [xm, edge, z]), roll: true, start } }, () => b.box('#f4f3ee', [x0 + 0.006, bottom, z + 0.01], [x1 - 0.006, edge, z + 0.013], { grain: false }))
   b.item(`${id}@bar`, { ...meta, move: { pivot: place(b, [xm, edge, z]), shift: [0, bottom - edge, 0], even: true, start } }, () => b.box('#e2e2dd', [x0 + 0.006, edge - 0.02, z + 0.005], [x1 - 0.006, edge, z + 0.018], { grain: false }))

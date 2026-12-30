@@ -256,14 +256,14 @@ function buildShell(b) {
 
   // Roller blinds on the inner side of the windows and the bedroom balcony door; the one of the living room door hangs on its balcony side.
   const [LW, KW] = [O.livingWindow, O.kitchenWindow]
-  blind(b, 'living-blind-1', 'living', 4.43, 5.05, LW.y1 - 0.02, LW.y0 + 0.05, 0.351)
+  blind(b, 'living-blind-1', 'living', 4.43, 5.05, LW.y1 - 0.02, LW.y0 + 0.05, 0.351, { cord: 'left' })
   blind(b, 'living-blind-2', 'living', 5.145, 5.735, LW.y1 - 0.045, LW.y0 + 0.06, 0.361, { door: 'livingWindow', pane: [0, 0, 1] })
   blind(b, 'living-blind-3', 'living', 5.83, 6.45, LW.y1 - 0.02, LW.y0 + 0.05, 0.351, { start: 0.5 })
-  blind(b, 'kitchen-blind-1', 'kitchen', 8.13, 8.96, KW.y1 - 0.02, KW.y0 + 0.05, 0.351)
+  blind(b, 'kitchen-blind-1', 'kitchen', 8.13, 8.96, KW.y1 - 0.02, KW.y0 + 0.05, 0.351, { cord: 'left' })
   blind(b, 'kitchen-blind-2', 'kitchen', 9.055, 9.435, KW.y1 - 0.045, KW.y0 + 0.06, 0.361, { door: 'kitchenWindow', pane: [0, 0, 1] })
   blind(b, 'bedroom-blind-1', 'bedroom', 1.0, 1.62, 2.17, 0.78, 1.651, { start: 0.5 })
   b.at(1.67, 0, 1.62, 0, () => blind(b, 'bedroom-blind-2', 'bedroom', 0.07, 0.64, 2.15, 0.78, 0.031, { start: 0.5, door: 'balconyBedroom', pane: [0, 0, 1] }))
-  b.at(3.0, 0, 0.52, -Math.PI / 2, () => blind(b, 'living-blind-4', 'living', 0.07, 0.65, 2.07, 0.78, 0.031, { door: 'balconyLiving', pane: [-1, 0, 0] }))
+  b.at(3.0, 0, 0.52, -Math.PI / 2, () => blind(b, 'living-blind-4', 'living', 0.07, 0.65, 2.07, 0.78, 0.031, { cord: 'left', door: 'balconyLiving', pane: [-1, 0, 0] }))
 
   // Fixed sash next to the bedroom balcony door, with a solid lower panel.
   b.item('balcony-sash', { room: 'bedroom', name: 'Balcony doors', blind: 'bedroom-blind-1' }, () => {
@@ -297,7 +297,7 @@ function buildShell(b) {
   b.item('night-city', { lamp: true, quiet: true, shell: true }, () => b.quad('glow:city', [-40, -44, -45], [90, 0, 0], [0, 90, 0], { unit: true, step: 100 }))
 
   const name = 'New doors'
-  b.item('door-bedroom', { door: 'bedroom', room: 'bedroom', name }, () => b.at(3.2, 0, 4.69, -Math.PI / 2, () => leaf(b, 0.8, 2.03)))
+  b.item('door-bedroom', { door: 'bedroom', room: 'bedroom', name }, () => b.at(3.2, 0, 4.87, -Math.PI / 2, () => leaf(b, 0.8, 2.03)))
   b.item('door-toilet', { door: 'toilet', room: 'toilet', name }, () => b.at(8.42, 0, 3.68, -Math.PI / 2, () => leaf(b, 0.64, 2.03)))
   b.item('door-bath', { door: 'bath', room: 'bath', name }, () => b.at(8.42, 0, 5.53, Math.PI / 2, () => leaf(b, 0.66, 2.03)))
   b.item('door-balconyLiving', { door: 'balconyLiving', room: 'living', pane: [1, 0, 0], blind: 'living-blind-4', blindFrom: 1.6 }, () => b.at(3.0, 0, 1.24, Math.PI / 2, () => glazedDoor(b, 0.72, 2.1, false)))

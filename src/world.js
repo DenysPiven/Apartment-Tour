@@ -121,7 +121,7 @@ export async function createWorld(renderer, scene) {
   }
 
   const mirrors = [
-    { item: 'hall-wardrobe@door-2', w: 0.535, h: 2.16, pos: [4.103, 1.18, 5.778], ry: Math.PI },
+    { item: 'hall-wardrobe@door-2', w: 0.528, h: 2.16, pos: [4.111, 1.18, 5.778], ry: Math.PI },
     { item: 'hall-stand@mirror', w: 0.416, h: 1.104, pos: [5.95, 1.405, 6.097], ry: Math.PI },
     { item: 'bath-vanity@mirror', w: 0.37, h: 0.8, pos: [9.015, 1.58, 4.522], ry: 0 },
   ].map(({ item, w, h, pos, ry }) => {

@@ -97,12 +97,11 @@ function socket(b, x, y, z, rotation, n = 1) {
   })
 }
 
-// Light switch with one wide rocker or two, face towards local +z.
-function lightSwitch(b, x, y, z, rotation, keys = 2) {
+// Light switch with one wide rocker, face towards local +z.
+function lightSwitch(b, x, y, z, rotation) {
   b.at(x, y, z, rotation, () => {
     b.box('#f6f6f3', [-0.042, -0.042, 0], [0.042, 0.042, 0.009])
-    if (keys === 1) b.box('#ecece8', [-0.028, -0.028, 0.009], [0.028, 0.028, 0.014])
-    else for (const s of [-1, 1]) b.box('#ecece8', [s * 0.019 - 0.017, -0.026, 0.009], [s * 0.019 + 0.017, 0.026, 0.014])
+    b.box('#ecece8', [-0.028, -0.028, 0.009], [0.028, 0.028, 0.014])
   })
 }
 
@@ -312,13 +311,11 @@ function bath(b) {
     b.bar('steel', [sx, 1.5, sz + 0.075], [sx, 1.68, sz + 0.11], 0.014, 10)
     b.cyl('steel', sx, 1.69, sz + 0.115, 0.04, 0.025, { rot: [0.35, 0, 0], sides: 24 })
     for (let i = 0; i < 8; i++) b.bar('#c3c6c8', [sx, 1.5 - i * 0.07, sz + 0.07 + 0.06 * Math.sin(i * 0.7)], [sx, 1.43 - i * 0.07, sz + 0.07 + 0.06 * Math.sin((i + 1) * 0.7)], 0.006, 6)
-    // Wire shelf in the corner with shampoos.
-    b.box('steel', [9.7, 1.1, 4.515], [9.94, 1.11, 4.68])
-    for (const [c, x, z, h, r] of [['#1f5fa8', 9.76, 4.58, 0.2, 0.03], ['#f2f0ea', 9.83, 4.56, 0.17, 0.028], ['#d8452a', 9.9, 4.58, 0.15, 0.025], ['#79b24a', 9.79, 4.64, 0.13, 0.024], ['#e8d24a', 9.88, 4.65, 0.12, 0.022]]) {
-      b.cyl(c, x, 1.11, z, r, h, { sides: 18 })
-      b.cyl('#1b1b1d', x, 1.11 + h, z, r * 0.55, 0.025, { sides: 12 })
+    // One bottle in each corner by the wall.
+    for (const [c, cap, z] of [['#b3242c', '#8e1a21', 4.553], ['#1f5fa8', '#f2f0ea', 6.167]]) {
+      b.cyl(c, 9.912, 0.58, z, 0.028, 0.17, { sides: 18 })
+      b.cyl(cap, 9.912, 0.75, z, 0.015, 0.025, { sides: 12 })
     }
-    b.cyl('#b3242c', 9.86, 0.58, 4.6, 0.03, 0.17)
     b.solid(x0 - 0.02, z0, x1, z1)
   })
   // Drawn along the rail when tapped; built closed and squeezed towards the wall when open.
@@ -443,18 +440,37 @@ function hall(b) {
     // Open rounded shelves at the door end, a cabinet behind the mirror in the middle, coat hooks next to the wardrobe.
     const [z1, zf] = [6.31, 5.95]
     const chrome = '#c3c6c8'
-    b.box('alder', [6.18, 0.03, 6.28], [6.46, 2.02, 6.31])
-    for (const y of [0.03, 1.1, 1.5]) {
-      slab(b, 'alder', y, 0.022, (s) => {
-        s.moveTo(6.18, z1); s.lineTo(6.45, z1); s.bezierCurveTo(6.47, 6.12, 6.36, y < 0.5 ? 6.0 : 6.1, 6.18, y < 0.5 ? 5.98 : 6.1)
-      })
+    const back = z1 - 0.002
+    // Board with a chrome rim: the same outline, drawn a little larger.
+    const board = (y, h, draw) => {
+      slab(b, 'alder', y, h, (s) => draw(s, 0))
+      slab(b, chrome, y + 0.002, h - 0.004, (s) => draw(s, 0.0025))
     }
+    // Wavy panel behind the two shelves; the wall shows beside it, under it and behind the intercom.
+    const outline = [[6.2, 0.95], [6.35, 0.98], [6.43, 1.05], [6.43, 1.12], [6.33, 1.17], [6.26, 1.25], [6.25, 1.32], [6.31, 1.4], [6.42, 1.46], [6.44, 1.55], [6.44, 1.7], [6.44, 1.85], [6.42, 1.95], [6.34, 2.02]]
+    const edge = new THREE.CatmullRomCurve3(outline.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal').getPoints(60)
+    // `at` gives a point for every step along the outline and every step across.
+    const strip = (columns, at) => {
+      const g = new THREE.PlaneGeometry(1, 1, columns, 60)
+      for (let row = 0; row <= 60; row++) for (let k = 0; k <= columns; k++) {
+        const v = at(edge[60 - row], k / columns)
+        g.attributes.position.setXYZ(row * (columns + 1) + k, ...v)
+        g.attributes.uv.setXY(row * (columns + 1) + k, v[1], v[0] + v[2])
+      }
+      g.computeVertexNormals()
+      b.geo('alder', g)
+    }
+    strip(4, (p, t) => [p.x + (6.17 - p.x) * t, p.y, back - 0.014])
+    strip(1, (p, t) => [p.x, p.y, back - 0.014 * t])
+    for (const y of [1.1, 1.5]) board(y, 0.022, (s, o) => { s.moveTo(6.17, back); s.lineTo(6.45 + o, back); s.bezierCurveTo(6.47 + o, 6.14 - o, 6.38 + o, 6.1 - o, 6.17, 6.1 - o) })
+    // The lowest board runs out from under the cabinet, a hand above the floor.
+    board(0.06, 0.022, (s, o) => { s.moveTo(6.17, back); s.lineTo(6.45 + o, back); s.lineTo(6.45 + o, 6.06); s.bezierCurveTo(6.45 + o, 5.99 - o, 6.41 + o, 5.96 - o, 6.34, 5.96 - o); s.lineTo(6.17, 5.96 - o) })
     soft(b, '#35b49c', [6.22, 1.522, 6.14], [6.42, 1.61, 6.28], 0.035)
     b.box('#f4f4f0', [6.27, 1.6, 6.17], [6.37, 1.612, 6.24])
     // Intercom with its curly cord, and a key with an orange tag.
-    soft(b, '#f0efea', [6.28, 1.19, 6.225], [6.37, 1.42, 6.279], 0.02, undefined, 0)
-    soft(b, '#f7f6f2', [6.295, 1.2, 6.195], [6.355, 1.41, 6.235], 0.022, undefined, 0)
-    for (let i = 0; i < 9; i++) b.geo('#f0efea', new THREE.TorusGeometry(0.012, 0.003, 6, 12), { pos: [6.33 + 0.018 * Math.sin(i * 0.5), 1.185 - i * 0.006, 6.2 - i * 0.004], rot: [1.2, 0, 0] })
+    soft(b, '#f0efea', [6.32, 1.19, 6.254], [6.41, 1.42, 6.308], 0.02, undefined, 0)
+    soft(b, '#f7f6f2', [6.335, 1.2, 6.224], [6.395, 1.41, 6.264], 0.022, undefined, 0)
+    for (let i = 0; i < 9; i++) b.geo('#f0efea', new THREE.TorusGeometry(0.012, 0.003, 6, 12), { pos: [6.37 + 0.018 * Math.sin(i * 0.5), 1.185 - i * 0.006, 6.23 - i * 0.004], rot: [1.2, 0, 0] })
     b.cyl('#e8961f', 6.26, 1.122, 6.17, 0.018, 0.005, { sides: 18 })
     b.box('#a9a294', [6.21, 1.122, 6.165], [6.245, 1.126, 6.175])
     // On the side of the cabinet: a clock with a thermometer and two remotes.
@@ -527,8 +543,15 @@ function hall(b) {
         for (const y of [1.48, 1.7]) b.box('#d9cf5a', [0.12, y, -0.1728], [0.33, y + 0.028, -0.1722])
       })
     })
-    b.box('alder', [5.7, 0.8, zf - 0.03], [6.2, 0.83, z1])
-    b.box(chrome, [5.7, 0.802, zf - 0.032], [6.2, 0.828, zf - 0.03])
+    // The worktop goes on to the left past the cabinet, over the bare wall with the socket.
+    board(0.8, 0.03, (s, o) => { s.moveTo(5.7, back); s.lineTo(6.455 + o, back); s.lineTo(6.455 + o, 6.04); s.bezierCurveTo(6.455 + o, 5.96 - o, 6.41 + o, 5.92 - o, 6.33, 5.92 - o); s.lineTo(5.7, 5.92 - o) })
+    // Curved sides of the coat niche, from the bench up to the top board.
+    for (const x of [5.046, 5.7]) {
+      const side = new THREE.Shape()
+      side.moveTo(back, 0.42); side.lineTo(back, 2.02); side.lineTo(6.03, 2.02); side.bezierCurveTo(6.03, 1.82, 6.12, 1.8, 6.12, 1.55)
+      side.lineTo(6.12, 0.8); side.bezierCurveTo(6.12, 0.58, 6.08, 0.45, 5.94, 0.42)
+      b.geo('alder', new THREE.ExtrudeGeometry(side, { depth: 0.016, bevelEnabled: false, curveSegments: 12 }).rotateY(-PI / 2), { pos: [x, 0, 0], tess: 0.12 })
+    }
     // Bench with two doors and nothing inside.
     b.at(5.7, 0, zf, PI, () => {
       carcass(b, 'alder', [0, 0.1, -0.36], [0.67, 0.39, -0.018])
@@ -546,27 +569,29 @@ function hall(b) {
       b.box('alder', [0, 0.42, -0.36], [0.67, 0.56, -0.342])
     })
     b.box('alder', [5.03, 1.62, 6.28], [5.7, 1.74, 6.31])
-    b.box('alder', [5.03, 1.1, 6.285], [5.7, 1.2, 6.31])
     slab(b, 'alder', 2.02, 0.025, (s) => {
       s.moveTo(5.03, z1); s.lineTo(6.48, z1); s.bezierCurveTo(6.5, 6.1, 6.4, 6.0, 6.2, 6.0); s.lineTo(5.7, 6.04); s.lineTo(5.03, 5.98)
     })
     for (let i = 0; i < 4; i++) b.bar(chrome, [5.15 + i * 0.15, 1.68, 6.28], [5.15 + i * 0.15, 1.66, 6.22], 0.008)
     b.solid(5.0, zf, 6.2, z1)
-    b.solid(6.2, 6.02, 6.46, z1)
+    b.solid(6.2, 5.96, 6.46, z1)
   })
   b.item('coat', { room, name: 'Coat' }, () => {
-    soft(b, '#15161a', [5.1, 0.86, 6.03], [5.42, 1.52, 6.22], 0.08)
-    soft(b, '#15161a', [5.16, 1.48, 6.08], [5.36, 1.7, 6.22], 0.07)
-    for (const s of [-1, 1]) b.bar('#17181c', [5.26 + s * 0.15, 1.47, 6.12], [5.26 + s * 0.19, 0.95, 6.1], 0.05, 12)
+    soft(b, '#15161a', [5.14, 0.86, 6.03], [5.46, 1.52, 6.22], 0.08)
+    soft(b, '#15161a', [5.2, 1.48, 6.08], [5.4, 1.7, 6.22], 0.07)
+    for (const s of [-1, 1]) b.bar('#17181c', [5.3 + s * 0.15, 1.47, 6.12], [5.3 + s * 0.19, 0.95, 6.1], 0.05, 12)
   })
   b.item('hall-wardrobe', { room, name: 'Sliding wardrobe' }, () => {
     const [x0, x1, z0, z1, h] = [3.22, 5.0, 5.78, 6.31, 2.36]
+    // Side panels at both ends; the right one stands against the bedroom wall.
+    const side = x0 + 0.022
     b.box('alder', [x1 - 0.02, 0, z0 - 0.02], [x1, h, z1])
+    b.box('alder', [x0, 0, z0 - 0.028], [side, h - 0.08, z1])
     b.box('alder', [x0, h - 0.08, z0 - 0.03], [x1, h, z1])
     b.box('alder', [x0, 0, z0 - 0.02], [x1, 0.06, z0 + 0.06])
-    const w = (x1 - 0.02 - x0) / 3
+    const w = (x1 - 0.02 - side) / 3
     for (let i = 0; i < 3; i++) {
-      const a = x0 + i * w
+      const a = side + i * w
       // The mirror runs on the front rail.
       const z = i === 1 ? z0 : z0 + 0.03
       slide(b, `hall-wardrobe@door-${i + 1}`, room, [i === 2 ? -w : w, 0, 0], () => {
@@ -574,7 +599,7 @@ function hall(b) {
         for (const e of [a, a + w - 0.025]) b.box('#c5c8ca', [e, 0.06, z - 0.008], [e + 0.025, h - 0.08, z + 0.02])
       }, 'hall-wardrobe')
     }
-    b.at(x1 - 0.02, 0, z1, PI, () => hallWardrobe(b, 'hall-wardrobe', room, x1 - 0.02 - x0, 0.06, h - 0.08, z1 - z0 - 0.06))
+    b.at(x1 - 0.02, 0, z1, PI, () => hallWardrobe(b, 'hall-wardrobe', room, x1 - 0.02 - side, 0.06, h - 0.08, z1 - z0 - 0.06))
     b.solid(x0 - 0.02, z0 - 0.02, x1, z1)
   })
   b.item('doormat', { room, name: 'Doormat' }, () => {
@@ -590,9 +615,14 @@ function hall(b) {
   })
   b.item('hall-sockets', { room, quiet: true }, () => {
     // Switches for the WC and the bathroom between their doors, and the living room switch.
-    for (const z of [4.52, 4.67]) lightSwitch(b, 8.396, 0.9, z, -PI / 2, 1)
+    for (const z of [4.52, 4.67]) lightSwitch(b, 8.396, 0.9, z, -PI / 2)
     // Living room switch on the hall stand, left of the mirror.
-    lightSwitch(b, 6.27, 0.93, 6.279, PI)
+    lightSwitch(b, 6.33, 0.93, 6.308, PI)
+    // Socket under its worktop, with a black charger in it.
+    socket(b, 6.33, 0.36, 6.308, PI)
+    soft(b, '#17181a', [6.3, 0.325, 6.25], [6.36, 0.39, 6.298], 0.012, undefined, 0)
+    // Socket in the corner behind the open bedroom door.
+    socket(b, 3.202, 0.3, 4.62, PI / 2)
   })
 }
 
@@ -858,18 +888,21 @@ function living(b) {
     b.cyl('#cfd1d2', 6.3, 0.865, 4.12, 0.107, 0.025, { sides: 36 })
     b.cyl('#1a1a1b', 6.3, 0.889, 4.12, 0.03, 0.004)
     b.box('#141416', [6.26, 0.12, 4.012], [6.33, 0.78, 4.02])
-    socket(b, 5.95, 0.28, 4.346, PI)
-    socket(b, 5.95, 1.05, 4.346, PI)
     b.solid(6.17, 4.0, 6.44, 4.35)
+  })
+  b.item('living-sockets', { room, quiet: true }, () => {
+    socket(b, 5.95, 0.28, 4.346, PI)
+    lightSwitch(b, 5.95, 0.95, 4.348, PI)
   })
 }
 
 // Wardrobe with three sliding frosted doors. Local: length along +x, doors face +z, back at z = -0.59.
 function wardrobe(b, id, L, h = 2.44) {
   const D = 0.59
-  b.box('maple', [0, 0, -D], [0.02, h, 0])
-  b.box('maple', [L - 0.02, 0, -D], [L, h, 0])
-  b.box('maple', [0, h - 0.07, -D], [L, h, 0])
+  // Sides and top stand out in front of the doors.
+  b.box('maple', [0, 0, -D], [0.022, h, 0.025])
+  b.box('maple', [L - 0.022, 0, -D], [L, h, 0.025])
+  b.box('maple', [0.022, h - 0.07, -D], [L - 0.022, h, 0.02])
   b.box('maple', [0, 0, -D], [L, 0.05, 0])
   const w = (L - 0.04) / 3
   for (let i = 0; i < 3; i++) {
@@ -1028,6 +1061,11 @@ function bedroom(b) {
       b.solid(-0.26, -0.26, 0.26, 0.26)
     })
   })
+  b.item('bedroom-sockets', { room, quiet: true }, () => {
+    // On the piece of wall between the wardrobe and the door.
+    lightSwitch(b, 3.088, 0.95, 4.65, -PI / 2)
+    socket(b, 3.088, 0.3, 4.65, -PI / 2)
+  })
   b.item('poster', { room, name: 'Poster' }, () => {
     b.box('#141416', [0.491, 1.32, 3.66], [0.497, 2.0, 4.12])
     b.quad('scratchPoster', [0.498, 1.32, 4.12], [0, 0, -0.46], [0, 0.68, 0], { unit: true })
@@ -1166,6 +1204,12 @@ function foldedCampChair(b) {
 
 function balcony(b) {
   const room = 'balcony'
+  b.item('balcony-sockets', { room, quiet: true }, () => {
+    // To the left of the living room door, and four sockets in the corner behind the rack.
+    lightSwitch(b, 2.898, 0.95, 1.375, -PI / 2)
+    socket(b, 2.898, 0.3, 1.375, -PI / 2)
+    socket(b, 0.72, 1.12, 1.498, PI, 4)
+  })
   // The rack stands right behind the folded chair, which touches the window frame.
   b.item('balcony-rack', { room, name: 'Storage rack' }, () => b.at(0, 0, -0.115, 0, () => {
     const [x0, x1, z0, z1, top, post] = [0.51, 0.91, 0.56, 1.46, 1.8, 0.038]

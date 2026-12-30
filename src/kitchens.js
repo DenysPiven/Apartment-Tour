@@ -308,6 +308,50 @@ function hollow(b, mat, x, back, y0, y1, z0, z1, { lid = true, inner = INSIDE, s
   for (const [a, c, d, e] of [[y0, y1, z0, z0 + t], [y0, y1, z1 - t, z1], [y0, y0 + t, z0 + t, z1 - t], [y1 - t, y1, z0 + t, z1 - t]]) box(b, inner === INSIDE ? `${mat}-edge` : '#141414', x + 0.0205, a, d, f, c, e, { skip: 'e' })
 }
 
+// Cutlery seen from above, the handle at x and the head pointing away from whoever opens the drawer.
+const METAL = '#b4b8bb'
+const stem = (b, x, y, z, long, color = METAL, w = 0.006) => {
+  box(b, color, x, y, z - w, x + long * 0.6, y + 0.0035, z + w)
+  if (color === METAL) box(b, METAL, x + long * 0.6, y, z - 0.003, x + long, y + 0.0035, z + 0.003)
+}
+const bowl = (b, x, y, z, long, wide) => b.geo(METAL, new THREE.SphereGeometry(0.5, 14, 8), { pos: [x, y + 0.004, z], scale: [long, 0.008, wide] })
+const fork = (b, x, y, z) => {
+  stem(b, x, y, z, 0.13)
+  box(b, METAL, x + 0.13, y, z - 0.012, x + 0.152, y + 0.0035, z + 0.012)
+  for (let i = 0; i < 4; i++) box(b, METAL, x + 0.152, y, z - 0.012 + i * 0.007, x + 0.195, y + 0.003, z - 0.009 + i * 0.007)
+}
+const spoon = (b, x, y, z) => { stem(b, x, y, z, 0.14); bowl(b, x + 0.166, y, z, 0.062, 0.04) }
+const teaspoon = (b, x, y, z) => { stem(b, x, y, z, 0.1); bowl(b, x + 0.118, y, z, 0.044, 0.028) }
+const knife = (b, x, y, z) => { box(b, METAL, x, y, z - 0.007, x + 0.09, y + 0.006, z + 0.007); box(b, '#d3d6d8', x + 0.09, y + 0.001, z - 0.008, x + 0.21, y + 0.003, z + 0.008) }
+const chefKnife = (b, x, y, z) => { box(b, '#1d1e20', x, y, z - 0.011, x + 0.11, y + 0.014, z + 0.011); box(b, '#d3d6d8', x + 0.11, y + 0.004, z - 0.014, x + 0.26, y + 0.007, z + 0.014) }
+const turner = (b, x, y, z) => { box(b, '#1d1e20', x, y, z - 0.008, x + 0.19, y + 0.009, z + 0.008); box(b, '#1d1e20', x + 0.19, y, z - 0.03, x + 0.27, y + 0.005, z + 0.03) }
+const ladle = (b, x, y, z) => { box(b, METAL, x, y + 0.004, z - 0.006, x + 0.2, y + 0.009, z + 0.006); b.cyl(METAL, x + 0.235, y, z, 0.026, 0.026, { top: 0.036, sides: 20 }); b.cyl('#7d8184', x + 0.235, y + 0.0262, z, 0.033, 0.0004, { sides: 20 }) }
+
+// Grey plastic tray: one long compartment for every kind and one across the front for small things.
+function cutleryTray(b, x0, x1, z0, z1, y, kinds) {
+  const [plastic, t, h, cross] = ['#d9dbdb', 0.004, 0.048, x0 + 0.085]
+  box(b, plastic, x0, y, z0, x1, y + 0.003, z1)
+  for (const x of [x0, cross, x1 - t]) box(b, plastic, x, y + 0.003, z0, x + t, y + h, z1)
+  const w = (z1 - z0 - t) / kinds.length
+  for (let i = 0; i <= kinds.length; i++) {
+    const outer = i === 0 || i === kinds.length
+    box(b, plastic, outer ? x0 + t : cross + t, y + 0.003, z0 + i * w, x1 - t, y + h, z0 + i * w + t)
+  }
+  kinds.forEach((draw, i) => {
+    const big = kinds.length === 3
+    const n = big ? 2 : 6
+    for (let k = 0; k < n; k++) draw(b, cross + 0.014 + (k % 3) * 0.008, y + 0.004 + Math.floor(k / 3) * 0.009 + (big ? k * 0.016 : 0), z0 + (i + 0.5) * w + t / 2 + (big ? k * 0.012 - 0.006 : ((k % 3) - 1) * w * 0.24))
+  })
+  // Across the front: a peeler and a corkscrew on one side, small forks on the other.
+  const m = (z0 + z1) / 2
+  if (kinds.length === 3) {
+    b.bar('#1d1e20', [x0 + 0.03, y + 0.013, m - 0.12], [x0 + 0.03, y + 0.013, m - 0.03], 0.009, 10)
+    b.bar(METAL, [x0 + 0.03, y + 0.013, m - 0.03], [x0 + 0.03, y + 0.013, m + 0.03], 0.004, 8)
+    b.bar('#9c6a3c', [x0 + 0.055, y + 0.015, m + 0.04], [x0 + 0.055, y + 0.015, m + 0.13], 0.011, 12)
+    b.bar(METAL, [x0 + 0.055, y + 0.012, m + 0.085], [x0 + 0.02, y + 0.008, m + 0.085], 0.004, 8)
+  } else for (const [i, x] of [0.024, 0.042, 0.06].entries()) b.bar(i === 1 ? '#9c6a3c' : METAL, [x0 + x, y + 0.01, m - 0.12 + i * 0.03], [x0 + x, y + 0.01, m + 0.04 + i * 0.03], 0.005, 8)
+}
+
 function drawer(b, S, mat, y0, y1, z0, z1, load, place = 'top') {
   moving(b, 'slide', FRONT, y0, y1, z0, z1, 0, () => {
     front(b, S, mat, FRONT, y0, y1, z0, z1, place)
@@ -320,12 +364,8 @@ function drawer(b, S, mat, y0, y1, z0, z1, load, place = 'top') {
     box(b, '#c9c7c1', c - 0.012, y + 0.01, d + 0.012, c, y + h, e - 0.012)
     const m = (d + e) / 2
     if (load === 'cutlery') {
-      const n = Math.floor((e - d - 0.04) / 0.075)
-      for (let i = 0; i <= n; i++) {
-        const z = d + 0.02 + i * ((e - d - 0.04) / n)
-        box(b, '#a98256', a + 0.03, y + 0.01, z - 0.003, c - 0.03, y + 0.05, z + 0.003)
-        if (i < n) for (const k of [0.022, 0.04, 0.058]) b.bar('#c3c6c8', [a + 0.06, y + 0.02, z + k], [c - 0.18 - 0.03 * (i % 3), y + 0.02, z + k], 0.004, 6)
-      }
+      cutleryTray(b, a + 0.012, c - 0.02, d + 0.016, m - 0.004, y + 0.01, [fork, spoon, knife, teaspoon])
+      cutleryTray(b, a + 0.012, c - 0.02, m + 0.004, e - 0.016, y + 0.01, [turner, ladle, chefKnife])
     } else {
       // Baking trays.
       box(b, '#2b2c2f', a + 0.03, y + 0.012, d + 0.03, c - 0.03, y + 0.03, e - 0.03)
@@ -554,11 +594,6 @@ function newKitchen(b) {
   hood(b, room, Z[1] + 0.002, Z[2] - 0.002)
 
   b.item('set-things', { room, wave: 3 }, () => {
-    // Chopping board, oil and a plant.
-    b.geo('oak', new THREE.BoxGeometry(0.018, 0.32, 0.22, 1, 3, 2), { pos: [9.888, TOP + 0.158, 2.1], rot: [0, 0, -0.16] })
-    b.cyl('#4f5a22', 9.84, TOP, Z[2] + 0.08, 0.028, 0.16, { sides: 16 })
-    b.cyl('#4f5a22', 9.84, TOP + 0.16, Z[2] + 0.08, 0.026, 0.04, { top: 0.011, sides: 16 })
-    b.cyl('#c8a25c', 9.84, TOP + 0.2, Z[2] + 0.08, 0.012, 0.03, { sides: 12 })
     for (const z of [3.05, 3.16]) cup(b, 9.68, 1.13, z)
     plant(b, 9.62, TOP, 0.67, 0.9)
   })

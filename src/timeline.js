@@ -39,7 +39,7 @@ const PRESENCE = {
   'door-bedroom': '8-', 'door-toilet': '8-', 'door-bath': '8-', 'door-bedroom-old': '0-3', 'door-toilet-old': '0-4', 'door-bath-old': '0-4',
   'door-balconyBedroom': '6-',
   'kitchen-backsplash': '15-', fridge: '10-', 'fridge-inside': '10-', 'fridge-door': '10-', 'fridge-freezer': '10-', 'dining-table': '10-11,16-', 'dining-chairs': '10-11,16-',
-  'toilet-mosaic': '2-', 'toilet-small': '9-', 'shower-curtain': '9-', 'bath-towel': '9-', 'bath-mat': '9-', 'bath-sockets': '8-',
+  'toilet-mosaic': '2-', 'toilet-small': '9-', 'shower-curtain': '9-', 'bath-towel': '9-', 'bath-mat': '9-', 'bath-sockets': '8-', 'living-sockets': '3-', 'bedroom-sockets': '8-', 'balcony-sockets': '14-',
   inverter: '16-', vacuum: '16-', 'hall-stand': '0-3,8-', coat: '0-3,10-', 'hall-wardrobe': '0-3,9-', doormat: '10-', shoes: '17-', 'hall-sockets': '8-',
   sofa: '0,3,9-', armchair: '10-', 'air-conditioner': '14-', 'living-blind-1': '3-', 'living-blind-2': '3-', 'living-blind-3': '3-', 'living-blind-4': '3-', 'kitchen-blind-1': '10-', 'kitchen-blind-2': '10-', 'bedroom-blind-1': '6-', 'bedroom-blind-2': '6-', 'tv-trolley': '10-', 'folded-table': '10-',
   'shelf-north': '10-11,16-', 'shelf-south': '10-11,16-', 'tv-stand': '10-11,16-', tv: '11,16-', 'tv-fireplace': '17-', 'xmas-tree': '17-', playstation: '11,16-', 'wall-art': '11-', guitar: '9-11,16-', 'tower-fan': '17-',

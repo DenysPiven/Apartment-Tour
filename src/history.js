@@ -171,7 +171,7 @@ function oldFlat(b) {
     b.bar('#4a4a48', [6.6, 1.0, 6.55], [6.72, 1.0, 6.55], 0.01)
     b.box('#4a4a48', [6.58, 0.94, 6.57], [6.62, 1.12, 6.58])
   })
-  b.item('door-bedroom-old', { door: 'bedroom', quiet: true }, () => b.at(3.2, 0, 4.69, -PI / 2, () => oldLeaf(b, 0.8, 2.03)))
+  b.item('door-bedroom-old', { door: 'bedroom', quiet: true }, () => b.at(3.2, 0, 4.87, -PI / 2, () => oldLeaf(b, 0.8, 2.03)))
   b.item('door-toilet-old', { door: 'toilet', quiet: true }, () => b.at(8.42, 0, 3.68, -PI / 2, () => oldLeaf(b, 0.64, 2.03)))
   b.item('door-bath-old', { door: 'bath', quiet: true }, () => b.at(8.42, 0, 5.53, PI / 2, () => oldLeaf(b, 0.66, 2.03)))
 
