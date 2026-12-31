@@ -22,7 +22,7 @@ export const hiddenBy = (id) => new Set(kitchenOf(id).hides)
 // Paint of every part. `edge` is the line in the gap between two fronts, `mat` a stone instead of plain paint.
 const WHITE = { color: '#f1f0ed', edge: '#8f8d88' }
 const DARK = { color: '#1d1e20', edge: '#0c0c0d' }
-const PAINTS = { lower: WHITE, upper: WHITE, handles: DARK, top: { color: '#4a3325', edge: '#141414', mat: 'stoneTop' }, sink: DARK, tap: DARK, hob: DARK, oven: DARK, hood: DARK, microwave: DARK }
+const PAINTS = { lower: WHITE, upper: WHITE, handles: DARK, top: { color: '#4a3325', edge: '#141414', mat: 'stoneTop' }, sink: DARK, tap: DARK, hob: DARK, oven: DARK, hood: DARK, microwave: { ...DARK, color: '#2b2c2e' } }
 const LOWER = 'paint:lower'
 const RAISED = 'paint:upper'
 
@@ -156,7 +156,7 @@ function closed(b, S, mat, z0, z1, y0, y1, place) {
   front(b, S, mat, UPPER, y0, y1, z0, z1, place)
 }
 
-// Free-standing microwave with its door facing west.
+// Plain microwave of the old kitchen with its door facing west.
 function microwave(b, x, y0, y1, z0, z1, color, depth) {
   box(b, color, x + 0.02, y0, z0, x + depth, y1, z1)
   box(b, color, x, y0, z0, x + 0.02, y1, z1)
@@ -169,6 +169,52 @@ function microwaveFace(b, x, y0, y1, z0, z1) {
   box(b, '#26282b', x - 0.004, y0 + 0.035, split, x, y1 - 0.035, z1 - 0.025)
   box(b, '#0c0c0d', x - 0.005, y1 - 0.08, split + 0.015, x - 0.004, y1 - 0.055, z1 - 0.04)
   for (let i = 0; i < 2; i++) b.cyl('#c9ccce', x - 0.008, y0 + 0.08 + i * 0.075, (split + z1 - 0.025) / 2, 0.02, 0.012, { rot: [0, 0, PI / 2], sides: 18 })
+}
+
+// Black 23 l microwave, 469 x 280 x 379 mm: a touch panel on the right, a steel handle and a door that opens to the left.
+function touchMicrowave(b, room, x, z0) {
+  const [paint, seam, y0, y1, z1, split, face, back] = ['paint:microwave', '#0c0c0d', TOP + 0.012, 1.127, z0 + 0.469, z0 + 0.382, x + 0.025, x + 0.349]
+  const [a, c, low, high, deep] = [z0 + 0.026, split - 0.026, y0 + 0.034, y1 - 0.034, back - 0.02]
+  const enamel = '#4a4c4f'
+  b.item('set-microwave', { room, wave: 3, opens: 'set-front-microwave' }, () => {
+    for (const fx of [x + 0.05, back - 0.05]) for (const fz of [z0 + 0.06, z1 - 0.06]) b.cyl(seam, fx, TOP, fz, 0.018, 0.012, { sides: 14 })
+    box(b, paint, face, y0, z0, back, low, z1)
+    box(b, paint, face, high, z0, back, y1, z1)
+    box(b, paint, face, low, z0, back, high, a)
+    box(b, paint, face, low, c, back, high, z1)
+    box(b, paint, deep, low, a, back, high, c)
+    box(b, paint, x + 0.04, y1, z0 + 0.04, back - 0.03, y1 + 0.003, z1 - 0.04)
+    // Enamelled chamber with a glass turntable on its roller ring.
+    const e = 0.002
+    box(b, enamel, face + 0.004, low, a, deep, low + e, c)
+    box(b, enamel, face + 0.004, high - e, a, deep, high, c)
+    box(b, enamel, face + 0.004, low + e, a, deep, high - e, a + e)
+    box(b, enamel, face + 0.004, low + e, c - e, deep, high - e, c)
+    box(b, enamel, deep - e, low + e, a + e, deep, high - e, c - e)
+    box(b, '#7d8184', face + 0.09, low + 0.07, c - e - 0.001, face + 0.19, low + 0.13, c - e)
+    const [cx, cz] = [(face + deep) / 2, (a + c) / 2]
+    b.cyl('#2c2e30', cx, low + e, cz, 0.022, 0.012, { sides: 16 })
+    b.cyl('#8e9a9b', cx, low + 0.014, cz, 0.13, 0.008, { top: 0.1425, sides: 40 })
+    b.cyl('#a9b4b4', cx, low + 0.022, cz, 0.118, 0.001, { sides: 40 })
+    // Touch panel.
+    box(b, seam, x + 0.002, y0, split, face, y1, split + 0.0015)
+    box(b, paint, x, y0, split + 0.0015, face, y1, z1)
+    b.quad('microwavePanel', [x - 0.0006, y0 + 0.002, split + 0.003], [0, 0, z1 - split - 0.005], [0, y1 - y0 - 0.004, 0], { unit: true, region: [0, 0, 0.36, 1] })
+  })
+  b.item('set-front-microwave', { room, wave: 3, move: { pivot: [face - 0.002, 0, z0], axis: 'y', amount: -1.7 } }, () => {
+    const end = split - 0.0015
+    box(b, paint, x, y0, z0, face - 0.003, y1, end)
+    b.quad('microwavePanel', [x - 0.0006, y0 + 0.016, z0 + 0.024], [0, 0, 0.044], [0, 0.011, 0], { unit: true, region: [0.4, 0.75, 1, 0.9] })
+    b.quad('microwavePanel', [x - 0.0006, y0 + 0.017, z0 + 0.283], [0, 0, 0.03], [0, 0.0075, 0], { unit: true, region: [0.4, 0.5, 1, 0.65] })
+    // Window with its frame on the inner side.
+    box(b, '#2b2d30', face - 0.003, low, a, face - 0.001, high, c)
+    box(b, 'night', face - 0.001, low + 0.022, a + 0.03, face - 0.0004, high - 0.022, c - 0.03)
+    const [h0, h1] = [z0 + 0.344, z0 + 0.361]
+    const [bottom, top] = [y0 + 0.012, y1 - 0.02]
+    box(b, seam, x - 0.0008, bottom + 0.012, h0 - 0.004, x, top + 0.005, h1 - 0.003)
+    for (const y of [bottom, top - 0.02]) box(b, seam, x - 0.022, y, h0 + 0.002, x, y + 0.02, h1 - 0.002)
+    box(b, '#8d9092', x - 0.03, bottom, h0, x - 0.022, top, h1)
+  })
 }
 
 function grates(b, y, z0, z1, x0 = 9.44, x1 = 9.86) {
@@ -597,7 +643,7 @@ function newKitchen(b) {
     for (const z of [3.05, 3.16]) cup(b, 9.68, 1.13, z)
     plant(b, 9.62, TOP, 0.67, 0.9)
   })
-  b.item('set-microwave', { room, wave: 3 }, () => microwave(b, 9.5, TOP + 0.012, 1.13, 2.95, 3.43, 'paint:microwave', 0.36))
+  touchMicrowave(b, room, 9.52, 2.955)
 }
 
 // The old set from the photos: dark arched doors with porcelain handles, a white cooker, a steel sink and glazed cabinets.

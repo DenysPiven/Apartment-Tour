@@ -242,6 +242,68 @@ function planks(c, s) {
   }
 }
 
+// Touch panel of the microwave on the left, the marks of its door on the right.
+function microwavePanel(c, s) {
+  c.fillStyle = '#2b2c2e'; c.fillRect(0, 0, s, s)
+  // The panel is 82 x 261 mm; draw it in millimetres.
+  c.save()
+  c.scale((s * 0.36) / 82, s / 261)
+  const text = (value, x, y, size, color = '#a3a5a7', weight = 500) => {
+    c.font = `${weight} ${size}px "Avenir Next", Montserrat, "Helvetica Neue", sans-serif`
+    c.fillStyle = color
+    c.textAlign = 'center'
+    c.fillText(value, x, y)
+  }
+  c.fillStyle = '#121314'; c.fillRect(9, 25, 64, 31)
+  // Clock in seven segments: a, b, c, d, e, f, g.
+  c.strokeStyle = '#ffffff'; c.lineWidth = 1.3; c.lineCap = 'round'
+  const [w, h] = [6.6, 6.2]
+  const segments = [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 1, 2], [0, 2, 1, 2], [0, 1, 0, 2], [0, 0, 0, 1], [0, 1, 1, 1]]
+  const digit = (on, x) => {
+    for (const i of on) {
+      const [x0, y0, x1, y1] = segments[i]
+      const [dx, dy] = [x0 === x1 ? 0 : 1, y0 === y1 ? 0 : 1]
+      c.beginPath(); c.moveTo(x + x0 * w + dx, 35 + y0 * h + dy); c.lineTo(x + x1 * w - dx, 35 + y1 * h - dy); c.stroke()
+    }
+  }
+  digit([0, 1, 3, 4, 6], 22); for (const x of [32, 45, 55]) digit([0, 1, 2, 3, 4, 5], x)
+  c.fillStyle = '#ffffff'; for (const y of [38, 44]) c.fillRect(41.2, y, 1.4, 1.6)
+  const columns = [20, 41, 62]
+  const pairs = [['Cooking', 'Time'], ['Time', 'Defrost'], ['Weight', 'Defrost'], ['Power', 'Level'], ['Clock', 'Setting'], ['Kitchen', 'Timer']]
+  pairs.forEach(([top, low], i) => {
+    const y = 73 + Math.floor(i / 3) * 18
+    text(top, columns[i % 3], y, 4.3); text(low, columns[i % 3], y + 4.6, 4.3)
+  })
+  c.fillStyle = '#a3a5a7'
+  for (const y of [105, 153]) c.fillRect(11, y, 60, 0.5)
+  // Programs: popcorn, potatoes, pizza, vegetables, a drink and dinner.
+  c.strokeStyle = '#a3a5a7'; c.lineWidth = 0.55
+  const icon = (i, draw) => { c.save(); c.translate(columns[i % 3], 118 + Math.floor(i / 3) * 22); c.beginPath(); draw(); c.stroke(); c.restore() }
+  const ring = (x, y, rx, ry, a = 0, from = 0, to = Math.PI * 2) => { c.moveTo(x + rx * Math.cos(a) * Math.cos(from) - ry * Math.sin(a) * Math.sin(from), y + rx * Math.sin(a) * Math.cos(from) + ry * Math.cos(a) * Math.sin(from)); c.ellipse(x, y, rx, ry, a, from, to) }
+  icon(0, () => { c.moveTo(-3, -0.5); c.lineTo(-2, 4.5); c.lineTo(2, 4.5); c.lineTo(3, -0.5); c.closePath(); c.moveTo(-0.7, -0.5); c.lineTo(-0.5, 4.5); c.moveTo(0.7, -0.5); c.lineTo(0.5, 4.5); ring(-1.8, -2, 1.6, 1.5); ring(1.8, -2, 1.6, 1.5); ring(0, -3.4, 1.6, 1.5) })
+  icon(1, () => { ring(-1, 0.8, 3.2, 2.2, -0.4); ring(2, -1, 3, 2, 0.3) })
+  icon(2, () => { ring(0, 0, 4.4, 3); c.moveTo(0, 0); c.lineTo(4, 1.4); c.moveTo(0, 0); c.lineTo(1, 3); ring(-2, -0.6, 0.6, 0.5); ring(0.8, -1.4, 0.6, 0.5) })
+  icon(3, () => { ring(-1.6, 0, 2.6, 3.2, -0.5); c.moveTo(1, 1); c.lineTo(5, 1); c.moveTo(2.4, 1); c.lineTo(2.4, 4); c.lineTo(3.6, 4); c.lineTo(3.6, 1); ring(3, 1, 2, 2, 0, Math.PI, Math.PI * 2) })
+  icon(4, () => { c.moveTo(-3, -0.5); c.lineTo(-2.4, 4); c.lineTo(2.2, 4); c.lineTo(2.8, -0.5); c.closePath(); ring(3.4, 1.4, 1.2, 1.2); for (const x of [-1.3, 0, 1.3]) { c.moveTo(x, -2); c.lineTo(x + 0.4, -4) } })
+  icon(5, () => { c.moveTo(-4.4, 1.4); c.lineTo(4.4, 1.4); c.lineTo(3, 4); c.lineTo(-3, 4); c.closePath(); ring(-1.4, 1.2, 2.2, 2.6, 0, Math.PI, Math.PI * 2); ring(1.8, 1.2, 2, 2, 0, Math.PI, Math.PI * 2) })
+  for (let i = 0; i < 9; i++) text(String(i + 1), columns[i % 3], 164.5 + Math.floor(i / 3) * 13.8, 6.4)
+  text('0', 41, 206, 6.4)
+  for (const [x, top, low] of [[20, 'STOP', 'Cancel'], [62, 'START', '+30 Sec']]) {
+    text(top, x, 206, 5, '#b4b6b8', 600); c.fillRect(x - 9, 208.2, 18, 0.4); text(low, x, 212.8, 3.6)
+  }
+  c.restore()
+  // Marks: 44 x 11 mm and 30 x 7.5 mm on the door.
+  const mark = (value, y, weight) => {
+    c.save()
+    c.translate(s * 0.7, y); c.font = `${weight} 100px "Avenir Next", Montserrat, "Helvetica Neue", sans-serif`
+    const k = (s * 0.56) / c.measureText(value).width
+    c.scale(k, k * (0.15 / 0.6) * 4); c.fillStyle = '#85888a'; c.textAlign = 'center'; c.fillText(value, 0, 0)
+    c.restore()
+  }
+  mark('Hisense', s * 0.225, 700)
+  mark('InverterTech', s * 0.45, 500)
+}
+
 const PAINTERS = {
   paperOld: { size: 1.06, px: 512, paint: paper('#e2dccd', '#c3b79b', sprig) },
   paperBeige: { size: 0.9, px: 512, paint(c, s) {
@@ -574,6 +636,7 @@ const PAINTERS = {
     c.globalAlpha = 1
   } },
   frosted: { size: 1.5, px: 256, paint(c, s) { c.fillStyle = '#d9ddd6'; c.fillRect(0, 0, s, s) } },
+  microwavePanel: { size: 1, px: 1024, paint: microwavePanel },
   vine: { size: 1, px: 2048, paint: vine },
   butterflies: { size: 1, px: 2048, paint: butterflies },
 }
