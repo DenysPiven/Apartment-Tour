@@ -648,7 +648,7 @@ function newKitchen(b) {
     plant(b, 9.71, TOP, 0.64, 0.9)
   })
   touchMicrowave(b, room, 9.52, 2.955)
-  b.item('set-toaster', { room, wave: 3 }, () => b.at(9.79, TOP, 2.772, PI / 2, () => toaster(b)))
+  b.item('set-toaster', { room, wave: 3 }, () => b.at(9.78, TOP, 2.77, PI, () => toaster(b)))
   b.item('set-scale', { room, wave: 3 }, () => b.at(9.47, TOP, 0.785, -PI / 2, () => kitchenScale(b)))
 }
 
