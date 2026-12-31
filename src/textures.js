@@ -525,6 +525,34 @@ const PAINTERS = {
     c.restore()
   } },
   // Warm garland bulbs and the star of the little tree.
+  // Lock screen of a phone, drawn in points: 402 x 874.
+  'glow:phone': { size: 1, px: 1024, paint(c, s) {
+    c.save()
+    c.scale(s / 402, s / 874)
+    const sky = c.createLinearGradient(0, 0, 402, 874)
+    for (const [at, color] of [[0, '#0b1230'], [0.4, '#27376f'], [0.7, '#8a4a5e'], [1, '#d98a52']]) sky.addColorStop(at, color)
+    c.fillStyle = sky; c.fillRect(0, 0, 402, 874)
+    for (const [y, h, color] of [[610, 90, '#3a2c52'], [690, 70, '#241d3c'], [770, 50, '#120f22']]) {
+      c.fillStyle = color; c.beginPath(); c.moveTo(0, 874)
+      for (let x = 0; x <= 402; x += 6) c.lineTo(x, y + h * 0.5 * Math.sin(x * 0.013 + y) + h * 0.22 * Math.sin(x * 0.037 + y * 2))
+      c.lineTo(402, 874); c.fill()
+    }
+    c.fillStyle = '#000000'; c.beginPath(); c.roundRect(138, 14, 126, 37, 18.5); c.fill()
+    c.fillStyle = '#ffffff'; c.textAlign = 'center'
+    const font = '-apple-system, "SF Pro Display", "Helvetica Neue", sans-serif'
+    c.font = `600 22px ${font}`; c.fillText('Thursday, 31 December', 201, 112)
+    c.font = `600 104px ${font}`; c.fillText('20:27', 201, 208)
+    // Signal, battery, both quick buttons and the home bar.
+    for (let i = 0; i < 4; i++) c.fillRect(304 + i * 5, 38 - i * 2.6, 3.4, 4 + i * 2.6)
+    c.beginPath(); c.roundRect(336, 29, 26, 13, 4); c.fill()
+    for (const x of [72, 330]) { c.fillStyle = 'rgba(20,20,28,.55)'; c.beginPath(); c.arc(x, 796, 25, 0, 7); c.fill() }
+    c.fillStyle = '#ffffff'
+    c.beginPath(); c.moveTo(65, 784); c.lineTo(79, 784); c.lineTo(76, 793); c.lineTo(76, 808); c.lineTo(68, 808); c.lineTo(68, 793); c.fill()
+    c.beginPath(); c.roundRect(318, 789, 24, 17, 4); c.fill(); c.fillRect(325, 785, 10, 5)
+    c.fillStyle = '#3a3a46'; c.beginPath(); c.arc(330, 797, 5, 0, 7); c.fill()
+    c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(131, 860, 140, 5, 2.5); c.fill()
+    c.restore()
+  } },
   'glow:bulbs': { size: 1, px: 16, paint(c, s) { c.fillStyle = '#ffd27a'; c.fillRect(0, 0, s, s) } },
   redwood: { size: 1.2, px: 512, paint: board('#7a351e', '#3a140a', 0.45, 12) },
   oldDoor: { size: 1.2, px: 512, paint: board('#b3632f', '#7d3d17', 0.28, 8) },

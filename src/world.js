@@ -86,6 +86,13 @@ export async function createWorld(renderer, scene) {
   mount(built, parts)
   for (const item of items.values()) item.box.getCenter(item.center)
 
+  // The phone by the bed lies dark until it is tapped.
+  const phone = parts.find((p) => p.mat === 'glow:phone').mesh
+  const lightPhone = (on) => phone.material.color.set(on ? '#ffffff' : '#040405')
+  let phoneOn = false
+  lightPhone(phoneOn)
+  const phoneBox = new THREE.Box3().setFromObject(phone).expandByScalar(0.02)
+
   // Base vertices that a kitchen file relights, in file order.
   const relit = []
   for (const { position, start, count } of parts) {
@@ -290,6 +297,13 @@ export async function createWorld(renderer, scene) {
       const door = doors.get(id)
       if (!door.target) clear(door)
       door.target = door.target ? 0 : 1
+    },
+
+    // Turns the phone screen on or off; false when the tapped point is not on the phone.
+    togglePhone(id, point) {
+      if (id !== 'nightstand' || !phoneBox.containsPoint(point)) return false
+      lightPhone(phoneOn = !phoneOn)
+      return true
     },
 
     // Opens or closes a cabinet front; false when the item is not one.

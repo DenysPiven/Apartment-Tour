@@ -262,8 +262,9 @@ function tap(e) {
     setMode('walk')
     return
   }
-  if (seat) return standUp()
   const id = hit.object.userData.item
+  if (hit.distance < 3.6 && world.togglePhone(id, hit.point)) return
+  if (seat) return standUp()
   if (SEATS[id] && hit.distance < 3.5) return sitDown(SEATS[id], hit.point)
   const doorId = world.items.get(id)?.meta.door
   if (hit.distance < 3.6 && (world.toggleBlind(id, hit.point.y) || world.toggleFront(id))) return

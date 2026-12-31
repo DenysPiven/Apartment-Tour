@@ -4,7 +4,7 @@ import { gamesTop, collectionTop, comicRow, blueBooks, artStack, artBox } from '
 import { soft, swing, slide, drawer, carcass } from './fronts.js'
 import { hallWardrobe, bedroomWardrobe } from './insides.js'
 import { buildFridge } from './fridge.js'
-import { kettle, vacuum, floorScale, mark } from './appliances.js'
+import { kettle, vacuum, floorScale, phone, mark } from './appliances.js'
 
 const PI = Math.PI
 // Flat shape in the x/z plane extruded upwards.
@@ -766,7 +766,6 @@ function living(b) {
       })
     })
     b.box('#19140f', [7.3, 0.32, z0 + 0.385], [7.34, 0.5, z1 - 0.385])
-    b.box('#35363a', [6.99, 0.52, 2.1], [7.1, 0.57, 2.62])
     b.solid(x0, z0, 7.4, z1)
   })
   b.item('playstation', { room, name: 'PlayStation' }, () => {
@@ -794,7 +793,7 @@ function living(b) {
     // 55 inches, 1236 x 716 mm, on a flat stand of 500 x 260 mm with a wedge behind the screen.
     b.box('#23262d', [7.2, 0.59, 1.742], [7.23, 1.306, 2.978])
     b.quad('gloss', [7.198, 0.601, 1.749], [0, 0, 1.222], [0, 0.698, 0])
-    soft(b, '#1d1f24', [7.226, 0.62, 1.95], [7.25, 0.98, 2.77], 0.01)
+    b.box('#1d1f24', [7.23, 0.62, 1.95], [7.25, 0.98, 2.77])
     b.box('#4d4d52', [7.105, 0.52, 2.11], [7.365, 0.527, 2.61])
     for (const z of [2.22, 2.36, 2.5]) b.bar('#26282d', [7.33, 0.53, z], [7.25, 0.78, z], 0.022, 10)
     mark(b, 'lg', [7.1985, 0.5925, 2.344], [0, 0, 0.032], [0, 0.008, 0])
@@ -942,7 +941,7 @@ function bedroom(b) {
     // Two identical tables side by side filling the gap from the bed to the wall, four sockets above.
     for (const x0 of [2.14, 2.615]) rack(b, x0, x0 + 0.475, 5.93, 6.27, [0.2, 0.6], 0.6, { mat: 'maple' })
     socket(b, 2.75, 0.78, 6.306, PI, 4)
-    b.box('#0d0d0f', [2.22, 0.617, 6.0], [2.3, 0.627, 6.16])
+    b.at(2.25, 0.6165, 6.07, PI + 0.14, () => phone(b))
     b.solid(2.14, 5.93, 3.09, 6.31)
   })
   b.item('floor-lamp', { room, name: 'Floor lamp' }, () => {

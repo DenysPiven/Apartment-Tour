@@ -135,3 +135,28 @@ export function vacuum(b) {
     b.geo('#0f7f8c', new THREE.TorusGeometry(0.036, 0.003, 8, 30), { pos: [0, 0.95, -0.127] })
   })
 }
+
+// iPhone 16 Pro lying face up, 71.5 x 149.6 x 8.25 mm; the top of its screen looks along -z. It rests on the camera bump.
+export function phone(b) {
+  const [w, d, y0, y1] = [0.0715, 0.1496, 0.0022, 0.0104]
+  const titanium = '#4b4a48'
+  b.box('#1b1b1d', [-0.0335, 0, -0.0725], [0.0045, 0.003, -0.0355])
+  block(b, '#232325', w - 0.001, d - 0.001, 0.0125, y0, y0 + 0.0012)
+  block(b, titanium, w, d, 0.013, y0 + 0.0008, y1 - 0.0008)
+  block(b, '#060607', w - 0.0012, d - 0.0012, 0.0125, y1 - 0.001, y1)
+  const side = (x, z0, z1) => soft(b, '#5b5a57', [x - 0.0006, y0 + 0.0027, z0], [x + 0.0006, y0 + 0.0057, z1], 0.0005, undefined, 0)
+  // Action button and volume on the left, power and the camera control on the right.
+  side(-w / 2, -0.049, -0.043)
+  side(-w / 2, -0.037, -0.026)
+  side(-w / 2, -0.023, -0.012)
+  side(w / 2, -0.036, -0.018)
+  side(w / 2, 0.014, 0.03)
+  const [x, z, r] = [w / 2 - 0.002, d / 2 - 0.002, 0.011]
+  const s = new THREE.Shape()
+  s.moveTo(-x + r, -z); s.lineTo(x - r, -z); s.absarc(x - r, -z + r, r, -PI / 2, 0); s.lineTo(x, z - r); s.absarc(x - r, z - r, r, 0, PI / 2)
+  s.lineTo(-x + r, z); s.absarc(-x + r, z - r, r, PI / 2, PI); s.lineTo(-x, -z + r); s.absarc(-x + r, -z + r, r, PI, PI * 1.5)
+  const g = new THREE.ShapeGeometry(s, 8)
+  const { position, uv } = g.attributes
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (position.getX(i) + x) / (2 * x), (position.getY(i) + z) / (2 * z))
+  b.geo('glow:phone', g, { pos: [0, y1 + 0.0003, 0], rot: [-PI / 2, 0, 0] })
+}
