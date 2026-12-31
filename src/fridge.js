@@ -1,8 +1,11 @@
 import * as THREE from 'three'
+import { mark } from './appliances.js'
 
 const LINER = '#e9edef'
 const TRIM = '#d3dadd'
-const SHELVES = [1.02, 1.26, 1.5, 1.73]
+// 600 x 660 x 1860 mm.
+const TALL = 1.86
+const SHELVES = [1.0, 1.21, 1.43, 1.63]
 
 const ball = (b, mat, x, y, z, r, scale = [1, 1, 1]) => b.geo(mat, new THREE.SphereGeometry(r, 14, 10), { pos: [x, y + r * scale[1], z], scale })
 const jar = (b, mat, lid, x, y, z, r, h) => {
@@ -97,7 +100,7 @@ function frozen(b) {
 }
 
 function doorBins(b) {
-  const bins = [[0.83, 0.09], [1.2, 0.06], [1.47, 0.06], [1.72, 0.05]]
+  const bins = [[0.83, 0.09], [1.17, 0.06], [1.4, 0.06], [1.62, 0.05]]
   for (const [y, h] of bins) {
     b.box(TRIM, [8.1, y, 0.69], [8.194, y + 0.008, 1.15])
     b.box(TRIM, [8.1, y + 0.008, 0.69], [8.105, y + h, 1.15])
@@ -183,25 +186,25 @@ const door = (b, id, room, y0, y1, fill) => b.item(id, { room, move: { pivot: [8
 
 export function buildFridge(b, room) {
   b.item('fridge', { room, name: 'Fridge' }, () => {
-    b.box('steel', [7.58, 0.03, 0.62], [8.2, 2.0, 0.66], { step: 0.12 })
-    b.box('steel', [7.58, 0.03, 1.18], [8.2, 2.0, 1.22], { step: 0.12 })
-    b.box('steel', [7.58, 0.03, 0.66], [7.62, 2.0, 1.18], { step: 0.12 })
-    magnets(b)
+    b.box('steel', [7.58, 0.03, 0.62], [8.2, TALL, 0.66], { step: 0.12 })
+    b.box('steel', [7.58, 0.03, 1.18], [8.2, TALL, 1.22], { step: 0.12 })
+    b.box('steel', [7.58, 0.03, 0.66], [7.62, TALL, 1.18], { step: 0.12 })
+    b.at(0, -0.13, 0, 0, () => magnets(b))
     b.solid(7.55, 0.5, 8.24, 1.22)
   })
   // The rest draws its own random numbers, so the flat built after it does not change.
   const { seed } = b
   b.seed = 5150
   b.item('fridge-inside', { room, quiet: true }, () => {
-    for (const [y0, y1] of [[0.03, 0.08], [0.725, 0.79], [1.96, 2.0]]) b.box('steel', [7.62, y0, 0.66], [8.2, y1, 1.18], { step: 0.12 })
-    for (const [y0, y1] of [[0.08, 0.725], [0.79, 1.96]]) {
+    for (const [y0, y1] of [[0.03, 0.08], [0.725, 0.79], [1.82, TALL]]) b.box('steel', [7.62, y0, 0.66], [8.2, y1, 1.18], { step: 0.12 })
+    for (const [y0, y1] of [[0.08, 0.725], [0.79, 1.82]]) {
       b.box(LINER, [7.62, y0, 0.66], [7.628, y1, 1.18], { skip: 'wnstb', step: 0.08 })
       b.box(LINER, [7.62, y0, 0.66], [8.198, y1, 0.666], { skip: 'nwtb', step: 0.08 })
       b.box(LINER, [7.62, y0, 1.174], [8.198, y1, 1.18], { skip: 'swtb', step: 0.08 })
       b.box(LINER, [7.62, y0, 0.666], [8.198, y0 + 0.006, 1.174], { skip: 'nswb', step: 0.08 })
       b.box(LINER, [7.62, y1 - 0.006, 0.666], [8.198, y1, 1.174], { skip: 'nswt', step: 0.08 })
     }
-    b.box('lamp', [7.95, 1.948, 0.82], [8.05, 1.953, 1.02])
+    b.box('lamp', [7.95, 1.808, 0.82], [8.05, 1.813, 1.02])
     for (const y of SHELVES) {
       b.box('glass', [7.63, y, 0.668], [8.07, y + 0.006, 1.172], { skip: 'nsew' })
       b.box(TRIM, [8.07, y - 0.006, 0.668], [8.08, y + 0.01, 1.172])
@@ -210,8 +213,16 @@ export function buildFridge(b, room) {
     b.box(TRIM, [8.068, 0.965, 0.672], [8.082, 0.985, 1.168])
     food(b)
     frozen(b)
+    // Controls under the ceiling and the dark grip between the doors.
+    b.box('#f4f5f6', [8.12, 1.772, 0.74], [8.19, 1.814, 1.1])
+    b.box('#1d1f22', [8.19, 1.774, 0.74], [8.191, 1.784, 1.1])
+    for (const z of [0.83, 0.88, 0.98, 1.03]) b.box('#e8962f', [8.19, 1.797, z], [8.191, 1.8, z + 0.012])
+    b.box('#2a2c2f', [8.2, 0.762, 0.63], [8.225, 0.778, 1.21])
   })
-  door(b, 'fridge-door', room, 0.755, 2.0, doorBins)
-  door(b, 'fridge-freezer', room, 0.05, 0.74)
+  door(b, 'fridge-door', room, 0.778, TALL, (b) => {
+    doorBins(b)
+    mark(b, 'bosch', [8.2408, 1.7, 0.951], [0, 0, -0.062], [0, 0.0155, 0])
+  })
+  door(b, 'fridge-freezer', room, 0.05, 0.762)
   b.seed = seed
 }

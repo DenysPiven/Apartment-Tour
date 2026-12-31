@@ -4,6 +4,7 @@ import { gamesTop, collectionTop, comicRow, blueBooks, artStack, artBox } from '
 import { soft, swing, slide, drawer, carcass } from './fronts.js'
 import { hallWardrobe, bedroomWardrobe } from './insides.js'
 import { buildFridge } from './fridge.js'
+import { kettle, vacuum, floorScale, mark } from './appliances.js'
 
 const PI = Math.PI
 // Flat shape in the x/z plane extruded upwards.
@@ -209,12 +210,7 @@ function kitchen(b) {
     }
     b.solid(7.55, 1.7, 8.43, 2.95)
     const y = 0.737
-    // Kettle on its base.
-    b.cyl('#20201f', 7.76, y, 1.86, 0.08, 0.02, { sides: 28 })
-    b.cyl('#eeeeea', 7.76, y + 0.02, 1.86, 0.075, 0.19, { top: 0.06, sides: 28 })
-    b.cyl('#20201f', 7.76, y + 0.21, 1.86, 0.045, 0.015, { sides: 20 })
-    b.geo('#20201f', new THREE.TorusGeometry(0.065, 0.013, 8, 18, PI), { pos: [7.76, y + 0.12, 1.94], rot: [0, PI / 2, -PI / 2] })
-    b.bar('#eeeeea', [7.76, y + 0.17, 1.79], [7.76, y + 0.2, 1.76], 0.014, 8)
+    b.at(7.76, y, 1.86, PI / 2, () => kettle(b))
     // Teapot, cups, plates, sugar bowl and a bowl of fruit.
     b.geo('#f3f1ea', new THREE.SphereGeometry(0.075, 20, 14), { pos: [7.96, y + 0.065, 2.18], scale: [1, 0.85, 1] })
     b.cyl('#f3f1ea', 7.96, y + 0.12, 2.18, 0.03, 0.02)
@@ -430,10 +426,7 @@ function hall(b) {
     b.solid(8.2, 5.72, 8.4, 6.31)
   })
   b.item('vacuum', { room, name: 'Cordless vacuum' }, () => {
-    soft(b, '#1d6d78', [8.1, 0.92, 6.08], [8.3, 1.1, 6.2], 0.05)
-    b.cyl('#5d5f60', 8.15, 0.78, 6.14, 0.05, 0.16)
-    b.bar('#1c1c1e', [8.2, 0.92, 6.15], [8.02, 0.07, 6.12], 0.016)
-    b.box('#1c2c30', [7.9, 0.0, 6.06], [8.14, 0.06, 6.16])
+    b.at(8.0, 0, 6.3, 0, () => vacuum(b))
     socket(b, 8.05, 0.3, 6.308, PI)
   })
   b.item('hall-stand', { room, name: 'Hall stand with mirror' }, () => {
@@ -798,12 +791,16 @@ function living(b) {
     })
   })
   b.item('tv', { room, name: 'TV' }, () => {
-    b.box('#0a0a0b', [7.2, 0.6, 1.74], [7.235, 1.31, 2.98])
-    b.quad('gloss', [7.198, 0.61, 1.75], [0, 0, 1.22], [0, 0.69, 0])
-    b.box('#0a0a0b', [7.16, 0.52, 2.2], [7.3, 0.6, 2.52])
+    // 55 inches, 1236 x 716 mm, on a flat stand of 500 x 260 mm with a wedge behind the screen.
+    b.box('#23262d', [7.2, 0.59, 1.742], [7.23, 1.306, 2.978])
+    b.quad('gloss', [7.198, 0.601, 1.749], [0, 0, 1.222], [0, 0.698, 0])
+    soft(b, '#1d1f24', [7.226, 0.62, 1.95], [7.25, 0.98, 2.77], 0.01)
+    b.box('#4d4d52', [7.105, 0.52, 2.11], [7.365, 0.527, 2.61])
+    for (const z of [2.22, 2.36, 2.5]) b.bar('#26282d', [7.33, 0.53, z], [7.25, 0.78, z], 0.022, 10)
+    mark(b, 'lg', [7.1985, 0.5925, 2.344], [0, 0, 0.032], [0, 0.008, 0])
   })
   b.item('tv-fireplace', { room, name: 'Fireplace on the TV' }, () => {
-    b.quad('glow:fireplace', [7.197, 0.61, 1.75], [0, 0, 1.22], [0, 0.69, 0], { unit: true })
+    b.quad('glow:fireplace', [7.197, 0.601, 1.749], [0, 0, 1.222], [0, 0.698, 0], { unit: true })
   })
   b.item('xmas-tree', { room, name: 'New Year tree' }, () => b.at(6.24, 0.762, 0.765, 0, () => {
     // Tree on the folded table by the window, with a warm garland, gold and silver tinsel and a star.
@@ -865,6 +862,8 @@ function living(b) {
     }
     b.solid(6.64, 3.98, 7.4, 4.35)
   })
+  // Half under the lowest board of the shelf next to the TV.
+  b.item('floor-scale', { room, name: 'Floor scale' }, () => b.at(7.12, 0, 3.42, PI / 2, () => floorScale(b)))
   b.item('guitar', { room, name: 'Guitar' }, () => {
     b.at(6.86, 0, 3.78, -2.1, () => {
       const tilt = [-0.14, 0, 0]

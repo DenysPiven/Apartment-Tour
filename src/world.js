@@ -9,7 +9,7 @@ import { LAST, FINISH_NAMES, isPresent, isSlot, finishAt } from './timeline.js'
 
 const LIGHT_RANGE = 4
 const EXPOSURE = 5.3
-const FLAT_COLORS = { lampBody: '#8d8d8c', gloss: '#0b0b0c', night: '#0a0d13', mirrorBack: '#8a8d8c' }
+const FLAT_COLORS = { lampBody: '#8d8d8c', gloss: '#0b0b0c', night: '#0a0d13', glassware: '#b9cbd3', mirrorBack: '#8a8d8c' }
 
 export async function createWorld(renderer, scene) {
   const built = buildScene()
@@ -22,6 +22,7 @@ export async function createWorld(renderer, scene) {
     if (FLAT_COLORS[name]) m.color.set(FLAT_COLORS[name])
     if (name === 'lamp') m.color.setRGB(4, 3.8, 3.4)
     if (name === 'glass') Object.assign(m, { transparent: true, opacity: 0.13, depthWrite: false })
+    if (name === 'glassware') Object.assign(m, { transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide })
     if (name === 'curtainPrint') m.side = THREE.DoubleSide
     materials.set(name, m)
     return m
@@ -260,7 +261,7 @@ export async function createWorld(renderer, scene) {
           changed = mark && stage > 0 && finishAt(part.slot, stage - 1) !== name
           if (changed && part.item.startsWith('room-')) finishes.set(part.slot.split('@', 2).join('@'), { label: FINISH_NAMES[name] ?? name, room: part.slot.split('@')[1] })
         }
-        part.halo.visible = part.slot ? changed : items.get(part.item).isNew && part.mat !== 'glass'
+        part.halo.visible = part.slot ? changed : items.get(part.item).isNew && !part.mat.startsWith('glass')
         if (!shows(part.item)) continue
         const { array } = part.mesh.geometry.attributes.color
         for (let i = 0, k = part.start * 3; i < part.count * 3; i++, k++) array[i] = scale[light[k]] * part.tint[i]

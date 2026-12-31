@@ -304,6 +304,21 @@ function microwavePanel(c, s) {
   mark('InverterTech', s * 0.45, 500)
 }
 
+// Lettering of the appliance makers, one per row on the colour of the part it sits on.
+function marks(c, s) {
+  const row = s / 8
+  c.fillStyle = '#777a7d'; c.fillRect(0, 0, s, s)
+  for (const [i, [value, weight, color, ground]] of [
+    ['BOSCH', 700, '#2b2d30', '#777a7d'], ['Tefal', 700, '#1a1b1d', '#777a7d'], ['PHILIPS', 800, '#1a1b1d', '#777a7d'],
+    ['LG', 700, '#a5a8ac', '#23262d'], ['Tefal', 600, '#a9acae', '#f1f1ef'], ['Liberton', 700, '#49606b', '#8fc0d3'],
+  ].entries()) {
+    c.fillStyle = ground; c.fillRect(0, i * row, s / 2, row)
+    c.font = `${weight} ${row * 0.95}px "Avenir Next", Montserrat, "Helvetica Neue", sans-serif`
+    c.fillStyle = color; c.textAlign = 'center'
+    c.fillText(value, s / 4, (i + 0.84) * row, s * 0.48)
+  }
+}
+
 const PAINTERS = {
   paperOld: { size: 1.06, px: 512, paint: paper('#e2dccd', '#c3b79b', sprig) },
   paperBeige: { size: 0.9, px: 512, paint(c, s) {
@@ -636,6 +651,7 @@ const PAINTERS = {
     c.globalAlpha = 1
   } },
   frosted: { size: 1.5, px: 256, paint(c, s) { c.fillStyle = '#d9ddd6'; c.fillRect(0, 0, s, s) } },
+  marks: { size: 1, px: 1024, paint: marks },
   microwavePanel: { size: 1, px: 1024, paint: microwavePanel },
   vine: { size: 1, px: 2048, paint: vine },
   butterflies: { size: 1, px: 2048, paint: butterflies },

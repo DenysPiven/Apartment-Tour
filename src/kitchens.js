@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Builder } from './builder.js'
+import { toaster, kitchenScale } from './appliances.js'
 
 // The new kitchen on the east wall. It respects what is already in the wall: the gas pipe by the window,
 // the hood socket at z 1.55 and the water at the sink. The dishwasher stands between the oven and the sink.
@@ -333,9 +334,12 @@ const PULL = 0.4
 
 // Wraps a front into its own item that moves when tapped. `hinge` is the edge it turns on, or 'slide' for a drawer.
 function moving(b, hinge, x, y0, y1, z0, z1, wave, fn) {
-  const pivot = new THREE.Vector3(x + 0.02, hinge === 'up' ? y1 : hinge === 'down' ? y0 : 0, hinge === 'z1' ? z1 : z0).applyMatrix4(b.matrix)
-  // Next to the window wall a door stops just short of it.
-  const turn = { z0: ['y', z0 < 0.55 ? -1.48 : -1.55], z1: ['y', 1.55], up: ['z', -1.35], down: ['z', 1.5], slide: [] }[hinge]
+  const sideways = hinge === 'z0' || hinge === 'z1'
+  // Side hinges turn on the front edge, so an open door stays within its own unit; it stops short of a right angle
+  // to leave room for its handle next to the open door of the neighbour. The same goes for the oven above its drawer.
+  const wide = PI / 2 - Math.atan(0.037 / (z1 - z0 - 0.05))
+  const pivot = new THREE.Vector3(sideways ? x : hinge === 'down' ? x - 0.004 : x + 0.02, hinge === 'up' ? y1 : hinge === 'down' ? y0 : 0, hinge === 'z1' ? z1 : z0).applyMatrix4(b.matrix)
+  const turn = { z0: ['y', -wide], z1: ['y', wide], up: ['z', -1.35], down: ['z', 1.5], slide: [] }[hinge]
   b.fronts = (b.fronts ?? 0) + 1
   b.item(`set-front-${b.fronts}`, { room: 'kitchen', wave, move: { pivot: pivot.toArray(), axis: turn[0], amount: turn[1], shift: hinge === 'slide' ? [-PULL, 0, 0] : undefined } }, fn)
 }
@@ -641,9 +645,11 @@ function newKitchen(b) {
 
   b.item('set-things', { room, wave: 3 }, () => {
     for (const z of [3.05, 3.16]) cup(b, 9.68, 1.13, z)
-    plant(b, 9.62, TOP, 0.67, 0.9)
+    plant(b, 9.71, TOP, 0.64, 0.9)
   })
   touchMicrowave(b, room, 9.52, 2.955)
+  b.item('set-toaster', { room, wave: 3 }, () => b.at(9.79, TOP, 2.772, PI / 2, () => toaster(b)))
+  b.item('set-scale', { room, wave: 3 }, () => b.at(9.47, TOP, 0.785, -PI / 2, () => kitchenScale(b)))
 }
 
 // The old set from the photos: dark arched doors with porcelain handles, a white cooker, a steel sink and glazed cabinets.
